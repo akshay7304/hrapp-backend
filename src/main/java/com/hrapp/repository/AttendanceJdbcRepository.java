@@ -103,6 +103,26 @@ public class AttendanceJdbcRepository {
         return total != null ? total : 0L;
     }
 
+    /**
+     * Full month (or range) history without paging. Used to fill calendar gaps
+     * in memory (virtual ABSENT / WEEK_OFF / HOLIDAY / ON_LEAVE). A month is
+     * at most 31 days, so this stays cheap.
+     */
+    public List<AttendanceRow> getAttendanceHistoryByUserAll(
+            Long userId, LocalDate from, LocalDate to) {
+        String sql = ATTENDANCE_SELECT
+                + """
+                  WHERE a.user_id = :userId
+                    AND a.attendance_date BETWEEN :fromDate AND :toDate
+                  ORDER BY a.attendance_date ASC, a.id ASC
+                  """;
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("userId", userId)
+                .addValue("fromDate", from)
+                .addValue("toDate", to);
+        return jdbcAccess.findUsingNamedParameters(sql, params, ATTENDANCE_MAPPER);
+    }
+
     public List<AttendanceRow> getCompanyAttendanceByDate(
             Long companyId, LocalDate date, int size, long offset) {
         String sql = ATTENDANCE_SELECT

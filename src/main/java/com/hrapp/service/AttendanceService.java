@@ -15,9 +15,12 @@ import com.hrapp.entity.Attendance;
 import com.hrapp.entity.AttendancePunch;
 import com.hrapp.entity.Company;
 import com.hrapp.entity.CompanySettings;
+import com.hrapp.entity.Holiday;
+import com.hrapp.entity.LeaveRequest;
 import com.hrapp.entity.User;
 import com.hrapp.enums.AttendanceSource;
 import com.hrapp.enums.AttendanceStatus;
+import com.hrapp.enums.LeaveRequestStatus;
 import com.hrapp.enums.PunchType;
 import com.hrapp.exception.BadRequestException;
 import com.hrapp.exception.ConflictException;
@@ -30,9 +33,11 @@ import com.hrapp.repository.AttendanceRepository;
 import com.hrapp.repository.AttendanceRow;
 import com.hrapp.repository.CompanySettingsRepository;
 import com.hrapp.repository.HolidayRepository;
+import com.hrapp.repository.LeaveRequestRepository;
 import com.hrapp.repository.UserRepository;
 import com.hrapp.security.SecurityUtil;
 import com.hrapp.util.AttendanceDuration;
+import com.hrapp.util.WeekOffSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,10 +50,13 @@ import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -70,6 +78,7 @@ public class AttendanceService {
     private final UserRepository userRepository;
     private final CompanySettingsRepository companySettingsRepository;
     private final HolidayRepository holidayRepository;
+    private final LeaveRequestRepository leaveRequestRepository;
     private final ShiftAssignmentService shiftAssignmentService;
 
     @Transactional
@@ -276,14 +285,10 @@ public class AttendanceService {
         validateAttendanceListPage(page, size);
         validateAttendanceMonthYear(month, year);
         Long userId = requireCallerUserId();
-        YearMonth ym = YearMonth.of(year, month);
-        LocalDate from = ym.atDay(1);
-        LocalDate to = ym.atEndOfMonth();
-        long offset = (long) page * size;
-        List<AttendanceRow> rows = attendanceJdbcRepository
-                .getAttendanceHistoryByUser(userId, from, to, size, offset);
-        long total = attendanceJdbcRepository.getAttendanceHistoryByUserCount(userId, from, to);
-        return PageResponse.of(toAttendanceResponsesFromRows(rows), page, size, total);
+        Long companyId = requireCallerCompanyId();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_USER_NOT_FOUND));
+        return buildFilledMonthHistory(user, companyId, month, year, page, size);
     }
 
     @Transactional(readOnly = true)
@@ -307,15 +312,116 @@ public class AttendanceService {
         User employee = userRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureEmployeeBelongsToCallerCompany(employee, companyId);
+        return buildFilledMonthHistory(employee, companyId, month, year, page, size);
+    }
 
+    /**
+     * Builds a month calendar for one employee without writing ABSENT rows.
+     * Existing attendance wins; gaps through today become ABSENT / WEEK_OFF /
+     * HOLIDAY / ON_LEAVE. Future dates with no row are omitted. Pagination is
+     * applied on the filled list (typically ≤ 31 items).
+     */
+    private PageResponse<AttendanceResponse> buildFilledMonthHistory(
+            User user, Long companyId, int month, int year, int page, int size) {
         YearMonth ym = YearMonth.of(year, month);
         LocalDate from = ym.atDay(1);
         LocalDate to = ym.atEndOfMonth();
-        long offset = (long) page * size;
+        LocalDate today = AppTime.today();
+
         List<AttendanceRow> rows = attendanceJdbcRepository
-                .getAttendanceHistoryByUser(employeeId, from, to, size, offset);
-        long total = attendanceJdbcRepository.getAttendanceHistoryByUserCount(employeeId, from, to);
-        return PageResponse.of(toAttendanceResponsesFromRows(rows), page, size, total);
+                .getAttendanceHistoryByUserAll(user.getId(), from, to);
+        Map<LocalDate, AttendanceResponse> byDate = new LinkedHashMap<>();
+        for (AttendanceResponse response : toAttendanceResponsesFromRows(rows)) {
+            if (response.getAttendanceDate() != null) {
+                byDate.putIfAbsent(response.getAttendanceDate(), response);
+            }
+        }
+
+        CompanySettings settings = companySettingsRepository.findByCompanyId(companyId).orElse(null);
+        String weekOffStored = settings != null ? settings.getWeekOffDay() : null;
+
+        Set<LocalDate> holidays = holidayRepository
+                .findByCompanyIdAndHolidayDateBetween(companyId, from, to).stream()
+                .map(Holiday::getHolidayDate)
+                .collect(Collectors.toSet());
+
+        Set<LocalDate> approvedLeaveDays = resolveApprovedLeaveDays(user.getId(), from, to);
+
+        LocalDate joiningDate = user.getJoiningDate();
+        List<AttendanceResponse> filled = new ArrayList<>(ym.lengthOfMonth());
+        for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            AttendanceResponse existing = byDate.get(day);
+            if (existing != null) {
+                filled.add(existing);
+                continue;
+            }
+            if (day.isAfter(today)) {
+                continue;
+            }
+            if (joiningDate != null && day.isBefore(joiningDate)) {
+                continue;
+            }
+
+            AttendanceStatus status;
+            if (holidays.contains(day)) {
+                status = AttendanceStatus.HOLIDAY;
+            } else if (WeekOffSupport.isWeekOff(day, weekOffStored)) {
+                status = AttendanceStatus.WEEK_OFF;
+            } else if (approvedLeaveDays.contains(day)) {
+                status = AttendanceStatus.ON_LEAVE;
+            } else {
+                status = AttendanceStatus.ABSENT;
+            }
+            filled.add(syntheticHistoryDay(user, day, status));
+        }
+
+        long total = filled.size();
+        int fromIndex = page * size;
+        if (fromIndex >= filled.size()) {
+            return PageResponse.of(List.of(), page, size, total);
+        }
+        int toIndex = Math.min(fromIndex + size, filled.size());
+        return PageResponse.of(filled.subList(fromIndex, toIndex), page, size, total);
+    }
+
+    private Set<LocalDate> resolveApprovedLeaveDays(Long userId, LocalDate from, LocalDate to) {
+        List<LeaveRequest> leaves = leaveRequestRepository.findOverlappingApprovedLeaves(
+                userId, LeaveRequestStatus.APPROVED, from, to);
+        if (leaves.isEmpty()) {
+            return Set.of();
+        }
+        Set<LocalDate> days = new HashSet<>();
+        for (LeaveRequest leave : leaves) {
+            LocalDate start = leave.getFromDate().isBefore(from) ? from : leave.getFromDate();
+            LocalDate end = leave.getToDate().isAfter(to) ? to : leave.getToDate();
+            for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
+                days.add(day);
+            }
+        }
+        return days;
+    }
+
+    private AttendanceResponse syntheticHistoryDay(User user, LocalDate date, AttendanceStatus status) {
+        return AttendanceResponse.builder()
+                .id(null)
+                .userId(user.getId())
+                .fullName(user.getFullName())
+                .empCode(user.getEmpCode())
+                .attendanceDate(date)
+                .checkIn(null)
+                .checkOut(null)
+                .workedHours(AttendanceDuration.format(0L))
+                .overtimeHours(AttendanceDuration.format(0L))
+                .status(status.name())
+                .source(null)
+                .isManual(Boolean.FALSE)
+                .isAutoCheckout(Boolean.FALSE)
+                .isLate(Boolean.FALSE)
+                .manualReason(null)
+                .punches(List.of())
+                .totalSessions(0)
+                .isCheckedIn(Boolean.FALSE)
+                .build();
     }
 
     /**
