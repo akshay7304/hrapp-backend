@@ -1,5 +1,7 @@
 package com.hrapp.security;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.entity.Company;
 import com.hrapp.entity.User;
 import com.hrapp.repository.UserRepository;
@@ -22,10 +24,10 @@ import java.util.Set;
 public class AccountAccessService {
 
     private static final Map<String, String> BLOCKED_STATUS_MESSAGES = Map.of(
-            "terminated", "Your account has been terminated",
-            "resigned", "Your account has been resigned",
-            "suspended", "Your account has been suspended",
-            "inactive", "Your account is inactive"
+            "terminated", CommonConstants.ERR_ACCOUNT_TERMINATED,
+            "resigned", CommonConstants.ERR_ACCOUNT_RESIGNED,
+            "suspended", CommonConstants.ERR_ACCOUNT_SUSPENDED,
+            "inactive", CommonConstants.ERR_ACCOUNT_INACTIVE
     );
 
     /** Statuses excluded from payroll and attendance reports. */
@@ -37,24 +39,24 @@ public class AccountAccessService {
     @Transactional(readOnly = true)
     public Optional<String> accessDeniedReason(Long userId) {
         if (userId == null) {
-            return Optional.of("Not authenticated");
+            return Optional.of(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         return userRepository.findById(userId)
                 .map(this::accessDeniedReason)
-                .orElse(Optional.of("User not found"));
+                .orElse(Optional.of(CommonConstants.ERR_USER_NOT_FOUND));
     }
 
     public Optional<String> accessDeniedReason(User user) {
         if (user == null) {
-            return Optional.of("User not found");
+            return Optional.of(CommonConstants.ERR_USER_NOT_FOUND);
         }
         Company company = user.getCompany();
         if (company != null && Boolean.FALSE.equals(company.getIsActive())) {
-            return Optional.of("Your company account is inactive — contact support");
+            return Optional.of(CommonConstants.ERR_COMPANY_ACCOUNT_INACTIVE);
         }
         String statusName = user.getStatus() != null ? user.getStatus().getName() : null;
         if (statusName == null || statusName.isBlank()) {
-            return Optional.of("Your account has no status — contact your administrator");
+            return Optional.of(CommonConstants.ERR_ACCOUNT_NO_STATUS);
         }
         String blocked = BLOCKED_STATUS_MESSAGES.get(statusName.trim().toLowerCase(Locale.ROOT));
         return Optional.ofNullable(blocked);

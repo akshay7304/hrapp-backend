@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.MarkPaidRequest;
 import com.hrapp.dto.request.RunPayrollRequest;
 import com.hrapp.dto.request.SalaryAdjustmentRequest;
@@ -44,7 +45,7 @@ public class PayrollController {
             @Valid @RequestBody SalaryStructureRequest request) {
         SalaryStructureResponse data = payrollService.setSalaryStructure(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Salary structure saved successfully"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_SALARY_STRUCTURE_SAVED));
     }
 
     @GetMapping("/salary-structure/{userId}")
@@ -52,7 +53,7 @@ public class PayrollController {
     public ResponseEntity<ApiResponse<List<SalaryStructureResponse>>> getSalaryStructure(
             @PathVariable("userId") Long userId) {
         List<SalaryStructureResponse> data = payrollService.getSalaryStructure(userId);
-        return ResponseEntity.ok(ApiResponse.success(data, "Salary structures fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_SALARY_STRUCTURES_FETCHED));
     }
 
     // ---------------- Adjustments ----------------
@@ -63,7 +64,7 @@ public class PayrollController {
             @Valid @RequestBody SalaryAdjustmentRequest request) {
         SalaryAdjustmentResponse data = payrollService.addAdjustment(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Adjustment created successfully"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_ADJUSTMENT_CREATED));
     }
 
     @GetMapping("/adjustments/{userId}/{month}/{year}")
@@ -73,14 +74,14 @@ public class PayrollController {
             @PathVariable("month") Integer month,
             @PathVariable("year") Integer year) {
         List<SalaryAdjustmentResponse> data = payrollService.getAdjustments(userId, month, year);
-        return ResponseEntity.ok(ApiResponse.success(data, "Adjustments fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADJUSTMENTS_FETCHED));
     }
 
     @DeleteMapping("/adjustments/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteAdjustment(@PathVariable("id") Long id) {
         payrollService.deleteAdjustment(id);
-        return ResponseEntity.ok(ApiResponse.success(null, "Adjustment deleted successfully"));
+        return ResponseEntity.ok(ApiResponse.success(null, CommonConstants.MSG_ADJUSTMENT_DELETED));
     }
 
     // ---------------- Payroll ----------------
@@ -90,7 +91,7 @@ public class PayrollController {
     public ResponseEntity<ApiResponse<List<SalaryPaymentResponse>>> runPayroll(
             @Valid @RequestBody RunPayrollRequest request) {
         List<SalaryPaymentResponse> data = payrollService.runPayroll(request);
-        return ResponseEntity.ok(ApiResponse.success(data, "Payroll run completed successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_PAYROLL_RUN_COMPLETED));
     }
 
     @GetMapping("/{month}/{year}")
@@ -101,7 +102,7 @@ public class PayrollController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<SalaryPaymentResponse> data = payrollService.getPayroll(month, year, page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Payroll fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_PAYROLL_FETCHED));
     }
 
     @GetMapping("/employee/{id}/{month}/{year}")
@@ -111,7 +112,7 @@ public class PayrollController {
             @PathVariable("month") Integer month,
             @PathVariable("year") Integer year) {
         SalaryPaymentResponse data = payrollService.getEmployeePayslip(id, month, year);
-        return ResponseEntity.ok(ApiResponse.success(data, "Payslip fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_PAYSLIP_FETCHED));
     }
 
     @PutMapping("/{id}/mark-paid")
@@ -120,7 +121,7 @@ public class PayrollController {
             @PathVariable("id") Long id,
             @Valid @RequestBody MarkPaidRequest request) {
         SalaryPaymentResponse data = payrollService.markAsPaid(id, request);
-        return ResponseEntity.ok(ApiResponse.success(data, "Payslip marked as paid successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_PAYSLIP_MARKED_PAID));
     }
 
     @GetMapping("/my/{month}/{year}")
@@ -128,6 +129,6 @@ public class PayrollController {
             @PathVariable("month") Integer month,
             @PathVariable("year") Integer year) {
         SalaryPaymentResponse data = payrollService.getMyPayslip(month, year);
-        return ResponseEntity.ok(ApiResponse.success(data, "Payslip fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_PAYSLIP_FETCHED));
     }
 }

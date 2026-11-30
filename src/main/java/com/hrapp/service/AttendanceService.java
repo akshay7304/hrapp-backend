@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.util.AppTime;
 
 import com.hrapp.dto.request.ManualAttendanceRequest;
@@ -78,21 +80,21 @@ public class AttendanceService {
         LocalDateTime now = AppTime.now();
 
         if (holidayRepository.existsByCompanyIdAndHolidayDate(companyId, today)) {
-            throw new BadRequestException("Cannot check in on holiday");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_CHECKIN_HOLIDAY);
         }
 
         CompanySettings settings = companySettingsRepository.findByCompanyId(companyId)
-                .orElseThrow(() -> new BadRequestException("Company settings not configured"));
+                .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_COMPANY_SETTINGS_NOT_CONFIGURED));
 
         if (isWeekOff(today, settings.getWeekOffDay())) {
-            throw new BadRequestException("Cannot check in on week off");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_CHECKIN_WEEK_OFF);
         }
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_USER_NOT_FOUND));
         Company company = user.getCompany();
         if (company == null) {
-            throw new BadRequestException("User is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_USER_NOT_BOUND_TO_COMPANY);
         }
 
         Attendance attendance = attendanceRepository.findByUserIdAndAttendanceDate(userId, today)
@@ -115,7 +117,7 @@ public class AttendanceService {
                 ? Optional.empty()
                 : Optional.of(existingPunches.get(existingPunches.size() - 1));
         if (attendance.getId() != null && !canCheckIn(attendance, lastPunch)) {
-            throw new ConflictException("Already checked in. Please check out first.");
+            throw new ConflictException(CommonConstants.ERR_ALREADY_CHECKED_IN);
         }
 
         boolean firstPunchOfDay = existingPunches.isEmpty();
@@ -160,7 +162,7 @@ public class AttendanceService {
         LocalDateTime now = AppTime.now();
 
         Attendance attendance = attendanceRepository.findByUserIdAndAttendanceDate(userId, today)
-                .orElseThrow(() -> new ResourceNotFoundException("No check-in found for today"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_NO_CHECKIN_TODAY));
 
         List<AttendancePunch> existingPunches = attendance.getId() != null
                 ? attendancePunchRepository.findByAttendanceIdOrderByPunchTimeAsc(attendance.getId())
@@ -169,7 +171,7 @@ public class AttendanceService {
                 ? Optional.empty()
                 : Optional.of(existingPunches.get(existingPunches.size() - 1));
         if (!canCheckOut(attendance, lastPunch)) {
-            throw new ConflictException("Not checked in. Please check in first.");
+            throw new ConflictException(CommonConstants.ERR_NOT_CHECKED_IN);
         }
 
         User user = attendance.getUser();
@@ -258,7 +260,7 @@ public class AttendanceService {
     @Transactional(readOnly = true)
     public AttendanceResponse getTodayAttendance() {
         return findTodayAttendanceOptional()
-                .orElseThrow(() -> new ResourceNotFoundException("No attendance recorded for today"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_NO_ATTENDANCE_TODAY));
     }
 
     @Transactional(readOnly = true)
@@ -303,7 +305,7 @@ public class AttendanceService {
         validateAttendanceMonthYear(month, year);
         Long companyId = requireCallerCompanyId();
         User employee = userRepository.findById(employeeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureEmployeeBelongsToCallerCompany(employee, companyId);
 
         YearMonth ym = YearMonth.of(year, month);
@@ -327,14 +329,14 @@ public class AttendanceService {
         if (SecurityUtil.hasRole("SUPERADMIN")) {
             effectiveCompanyId = requestedCompanyId != null ? requestedCompanyId : callerCompanyId;
             if (effectiveCompanyId == null) {
-                throw new BadRequestException("companyId is required for SUPERADMIN auto checkout");
+                throw new BadRequestException(CommonConstants.ERR_COMPANY_ID_REQUIRED_SA_AUTO_CHECKOUT);
             }
         } else {
             if (callerCompanyId == null) {
-                throw new UnauthorizedException("Caller is not bound to a company");
+                throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
             }
             if (requestedCompanyId != null && !requestedCompanyId.equals(callerCompanyId)) {
-                throw new UnauthorizedException("Cannot run auto checkout for another company");
+                throw new UnauthorizedException(CommonConstants.ERR_CANNOT_AUTO_CHECKOUT_OTHER_COMPANY);
             }
             effectiveCompanyId = callerCompanyId;
         }
@@ -347,21 +349,21 @@ public class AttendanceService {
         Long markerId = requireCallerUserId();
 
         User employee = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureEmployeeBelongsToCallerCompany(employee, companyId);
 
         User marker = userRepository.findById(markerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Marker user not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_MARKER_USER_NOT_FOUND));
 
         Company company = employee.getCompany();
         CompanySettings settings = companySettingsRepository.findByCompanyId(companyId)
-                .orElseThrow(() -> new BadRequestException("Company settings not configured"));
+                .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_COMPANY_SETTINGS_NOT_CONFIGURED));
         LocalDate date = request.getAttendanceDate();
         if (holidayRepository.existsByCompanyIdAndHolidayDate(companyId, date)) {
-            throw new BadRequestException("Cannot mark attendance on holiday");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_MARK_HOLIDAY);
         }
         if (isWeekOff(date, settings.getWeekOffDay())) {
-            throw new BadRequestException("Cannot mark attendance on week off");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_MARK_WEEK_OFF);
         }
 
         Attendance attendance = attendanceRepository
@@ -435,7 +437,7 @@ public class AttendanceService {
     public AttendanceResponse setOvertime(Long attendanceId, SetOvertimeRequest request) {
         Long companyId = requireCallerCompanyId();
         Attendance attendance = attendanceRepository.findById(attendanceId)
-                .orElseThrow(() -> new ResourceNotFoundException("Attendance not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_ATTENDANCE_NOT_FOUND));
         User user = attendance.getUser();
         ensureEmployeeBelongsToCallerCompany(user, companyId);
 
@@ -443,7 +445,7 @@ public class AttendanceService {
                 ? request.getOvertimeHours()
                 : BigDecimal.ZERO;
         if (hours.signum() < 0) {
-            throw new BadRequestException("overtimeHours cannot be negative");
+            throw new BadRequestException(CommonConstants.ERR_OVERTIME_NEGATIVE);
         }
         long seconds = hours.multiply(BigDecimal.valueOf(3600))
                 .setScale(0, java.math.RoundingMode.HALF_UP)
@@ -459,7 +461,7 @@ public class AttendanceService {
     private Long requireCallerUserId() {
         Long userId = SecurityUtil.getCurrentUserId();
         if (userId == null) {
-            throw new UnauthorizedException("Not authenticated");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         return userId;
     }
@@ -467,7 +469,7 @@ public class AttendanceService {
     private Long requireCallerCompanyId() {
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new BadRequestException("Caller is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         return companyId;
     }
@@ -477,25 +479,25 @@ public class AttendanceService {
         if (!callerCompanyId.equals(employeeCompanyId)) {
             log.warn("Cross-company attendance access blocked — caller={} target={}",
                     callerCompanyId, employeeCompanyId);
-            throw new UnauthorizedException("Employee does not belong to your company");
+            throw new UnauthorizedException(CommonConstants.ERR_EMPLOYEE_NOT_IN_YOUR_COMPANY);
         }
     }
 
     private static void validateAttendanceListPage(int page, int size) {
         if (page < 0) {
-            throw new BadRequestException("Page must be zero or greater");
+            throw new BadRequestException(CommonConstants.ERR_PAGE_MUST_BE_ZERO_OR_GREATER);
         }
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new BadRequestException("Size must be between 1 and " + MAX_PAGE_SIZE);
+            throw new BadRequestException(CommonConstants.pageSizeOutOfRange(MAX_PAGE_SIZE));
         }
     }
 
     private static void validateAttendanceMonthYear(int month, int year) {
         if (month < 1 || month > 12) {
-            throw new BadRequestException("Month must be between 1 and 12");
+            throw new BadRequestException(CommonConstants.ERR_MONTH_RANGE);
         }
         if (year < 2000 || year > 2100) {
-            throw new BadRequestException("Year is out of range");
+            throw new BadRequestException(CommonConstants.ERR_YEAR_OUT_OF_RANGE);
         }
     }
 

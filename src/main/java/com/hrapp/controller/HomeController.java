@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.response.HomeResponse;
 import com.hrapp.service.HomeService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,6 +28,6 @@ public class HomeController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<HomeResponse>> getHome() {
         HomeResponse data = homeService.getHome();
-        return ResponseEntity.ok(ApiResponse.success(data, "Home retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_HOME_RETRIEVED));
     }
 }

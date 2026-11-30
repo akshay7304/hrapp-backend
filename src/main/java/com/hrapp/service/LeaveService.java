@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.util.AppTime;
 
 import com.hrapp.dto.request.ActionLeaveRequest;
@@ -133,7 +135,7 @@ public class LeaveService {
     public List<LeaveBalanceResponse> initializeLeaveBalancesManually(Long userId) {
         Long callerCompanyId = requireCallerCompanyId();
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureSameCompany(user, callerCompanyId);
         return initializeLeaveBalancesForEmployee(user);
     }
@@ -150,7 +152,7 @@ public class LeaveService {
     public List<LeaveBalanceResponse> getEmployeeLeaveBalances(Long employeeId, Integer year) {
         Long companyId = requireCallerCompanyId();
         User employee = userRepository.findById(employeeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureSameCompany(employee, companyId);
         return leaveBalanceRepository.findByUserIdAndYear(employeeId, year).stream()
                 .map(this::toBalanceResponse)
@@ -167,17 +169,17 @@ public class LeaveService {
         Long companyId = requireCallerCompanyId();
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_USER_NOT_FOUND));
 
         LocalDate today = AppTime.today();
         // Past leaves are allowed up to 30 days back (e.g. HR back-filling a
         // sudden sick day); anything older is almost certainly a typo or
         // attempt to retroactively rewrite history.
         if (request.getFromDate().isBefore(today.minusDays(30))) {
-            throw new BadRequestException("Cannot apply leave for dates older than 30 days");
+            throw new BadRequestException(CommonConstants.ERR_LEAVE_DATES_TOO_OLD);
         }
         if (request.getToDate().isBefore(request.getFromDate())) {
-            throw new BadRequestException("To date cannot be before from date");
+            throw new BadRequestException(CommonConstants.ERR_TO_BEFORE_FROM);
         }
         if (request.getFromDate().getYear() != request.getToDate().getYear()) {
             throw new BadRequestException(
@@ -187,42 +189,42 @@ public class LeaveService {
         boolean isHalfDay = Boolean.TRUE.equals(request.getIsHalfDay());
         if (isHalfDay) {
             if (!request.getFromDate().equals(request.getToDate())) {
-                throw new BadRequestException("Half day must be a single day");
+                throw new BadRequestException(CommonConstants.ERR_HALF_DAY_SINGLE_DAY);
             }
             if (request.getHalfDayType() == null) {
-                throw new BadRequestException("Half day type is required for half-day leave");
+                throw new BadRequestException(CommonConstants.ERR_HALF_DAY_TYPE_REQUIRED);
             }
         }
 
         LeaveType leaveType = leaveTypeRepository.findByIdAndCompanyId(request.getLeaveTypeId(), companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Leave type not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_LEAVE_TYPE_NOT_FOUND));
         if (isHalfDay && !Boolean.TRUE.equals(leaveType.getAllowHalfDay())) {
-            throw new BadRequestException("Half day is not allowed for this leave type");
+            throw new BadRequestException(CommonConstants.ERR_HALF_DAY_NOT_ALLOWED);
         }
 
         CompanySettings settings = companySettingsRepository.findByCompanyId(companyId)
-                .orElseThrow(() -> new BadRequestException("Company settings not configured"));
+                .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_COMPANY_SETTINGS_NOT_CONFIGURED));
 
         if (isHalfDay) {
             List<LocalDate> holidays = fetchHolidayDates(
                     companyId, request.getFromDate(), request.getFromDate());
             if (!isCountableLeaveDay(request.getFromDate(), settings, holidays,
                     resolveCountType(settings.getLeaveCountType()))) {
-                throw new BadRequestException("Half-day leave cannot be applied on a non-working day");
+                throw new BadRequestException(CommonConstants.ERR_HALF_DAY_NON_WORKING);
             }
         }
 
         BigDecimal totalDays = calculateTotalDays(
                 request.getFromDate(), request.getToDate(), isHalfDay, settings, companyId);
         if (totalDays.signum() <= 0) {
-            throw new BadRequestException("Selected date range has no working days");
+            throw new BadRequestException(CommonConstants.ERR_NO_WORKING_DAYS_IN_RANGE);
         }
 
         boolean overlaps = leaveRequestRepository
                 .existsByUserIdAndStatusInAndFromDateLessThanEqualAndToDateGreaterThanEqual(
                         userId, ACTIVE_LEAVE_STATUSES, request.getToDate(), request.getFromDate());
         if (overlaps) {
-            throw new ConflictException("You already have a leave request for these dates");
+            throw new ConflictException(CommonConstants.ERR_LEAVE_ALREADY_EXISTS_DATES);
         }
 
         // Unpaid leave has quota 0 by design — skip balance enforcement.
@@ -230,9 +232,9 @@ public class LeaveService {
             int year = request.getFromDate().getYear();
             LeaveBalance balance = leaveBalanceRepository
                     .findByUserIdAndLeaveTypeIdAndYear(userId, leaveType.getId(), year)
-                    .orElseThrow(() -> new BadRequestException("Leave balance not initialized"));
+                    .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_LEAVE_BALANCE_NOT_INITIALIZED));
             if (balance.getRemainingDays().compareTo(totalDays) < 0) {
-                throw new BadRequestException("Insufficient leave balance");
+                throw new BadRequestException(CommonConstants.ERR_INSUFFICIENT_LEAVE_BALANCE);
             }
         }
 
@@ -260,7 +262,7 @@ public class LeaveService {
         Long actionerId = requireCallerUserId();
 
         LeaveRequest leaveRequest = leaveRequestRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Leave request not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_LEAVE_REQUEST_NOT_FOUND));
         ensureSameCompany(leaveRequest.getUser(), companyId);
 
         if (leaveRequest.getUser().getId().equals(actionerId)) {
@@ -270,20 +272,20 @@ public class LeaveService {
         }
 
         if (leaveRequest.getStatus() != LeaveRequestStatus.PENDING) {
-            throw new BadRequestException("Leave is not pending");
+            throw new BadRequestException(CommonConstants.ERR_LEAVE_NOT_PENDING);
         }
         if (request.getStatus() != LeaveRequestStatus.APPROVED
                 && request.getStatus() != LeaveRequestStatus.REJECTED) {
-            throw new BadRequestException("Status must be APPROVED or REJECTED");
+            throw new BadRequestException(CommonConstants.ERR_STATUS_APPROVED_OR_REJECTED);
         }
         if (request.getStatus() == LeaveRequestStatus.REJECTED
                 && (request.getRejectReason() == null || request.getRejectReason().isBlank())) {
-            throw new BadRequestException("Reject reason is required when rejecting a leave");
+            throw new BadRequestException(CommonConstants.ERR_REJECT_REASON_LEAVE_REQUIRED);
         }
 
         if (request.getStatus() == LeaveRequestStatus.APPROVED) {
             CompanySettings settings = companySettingsRepository.findByCompanyId(companyId)
-                    .orElseThrow(() -> new BadRequestException("Company settings not configured"));
+                    .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_COMPANY_SETTINGS_NOT_CONFIGURED));
             List<LocalDate> holidayDates = fetchHolidayDates(
                     companyId, leaveRequest.getFromDate(), leaveRequest.getToDate());
 
@@ -293,9 +295,9 @@ public class LeaveService {
                 LeaveBalance balance = leaveBalanceRepository
                         .findByUserIdAndLeaveTypeIdAndYear(
                                 leaveRequest.getUser().getId(), leaveType.getId(), year)
-                        .orElseThrow(() -> new BadRequestException("Leave balance not initialized"));
+                        .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_LEAVE_BALANCE_NOT_INITIALIZED));
                 if (balance.getRemainingDays().compareTo(leaveRequest.getTotalDays()) < 0) {
-                    throw new BadRequestException("Insufficient leave balance to approve");
+                    throw new BadRequestException(CommonConstants.ERR_INSUFFICIENT_LEAVE_TO_APPROVE);
                 }
                 balance.setRemainingDays(balance.getRemainingDays().subtract(leaveRequest.getTotalDays()));
                 balance.setUsedDays(balance.getUsedDays().add(leaveRequest.getTotalDays()));
@@ -314,7 +316,7 @@ public class LeaveService {
         }
 
         User actioner = userRepository.findById(actionerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Actioning user not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_ACTIONING_USER_NOT_FOUND));
         leaveRequest.setStatus(request.getStatus());
         leaveRequest.setActionedBy(actioner);
         leaveRequest.setActionedAt(AppTime.now());
@@ -328,9 +330,9 @@ public class LeaveService {
     public LeaveRequestResponse cancelLeave(Long id) {
         Long userId = requireCallerUserId();
         LeaveRequest leaveRequest = leaveRequestRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Leave request not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_LEAVE_REQUEST_NOT_FOUND));
         if (!leaveRequest.getUser().getId().equals(userId)) {
-            throw new UnauthorizedException("You can only cancel your own leaves");
+            throw new UnauthorizedException(CommonConstants.ERR_CANCEL_OWN_LEAVES_ONLY);
         }
         return cancelInternal(leaveRequest, "Cancelled by employee");
     }
@@ -339,7 +341,7 @@ public class LeaveService {
     public LeaveRequestResponse adminCancelLeave(Long id) {
         Long companyId = requireCallerCompanyId();
         LeaveRequest leaveRequest = leaveRequestRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Leave request not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_LEAVE_REQUEST_NOT_FOUND));
         ensureSameCompany(leaveRequest.getUser(), companyId);
         return cancelInternal(leaveRequest, "Cancelled by admin");
     }
@@ -347,7 +349,7 @@ public class LeaveService {
     private LeaveRequestResponse cancelInternal(LeaveRequest leaveRequest, String reason) {
         LeaveRequestStatus status = leaveRequest.getStatus();
         if (status == LeaveRequestStatus.REJECTED || status == LeaveRequestStatus.CANCELLED) {
-            throw new BadRequestException("Leave already cancelled or rejected");
+            throw new BadRequestException(CommonConstants.ERR_LEAVE_ALREADY_CANCELLED_OR_REJECTED);
         }
 
         if (status == LeaveRequestStatus.APPROVED) {
@@ -400,7 +402,7 @@ public class LeaveService {
         validateLeaveListPage(page, size);
         Long userId = requireCallerUserId();
         if (year == null) {
-            throw new BadRequestException("year is required");
+            throw new BadRequestException(CommonConstants.ERR_YEAR_REQUIRED);
         }
         LocalDate from;
         LocalDate to;
@@ -409,7 +411,7 @@ public class LeaveService {
             to = LocalDate.of(year, 12, 31);
         } else {
             if (month < 1 || month > 12) {
-                throw new BadRequestException("month must be between 1 and 12");
+                throw new BadRequestException(CommonConstants.ERR_MONTH_RANGE);
             }
             YearMonth ym = YearMonth.of(year, month);
             from = ym.atDay(1);
@@ -443,10 +445,10 @@ public class LeaveService {
             int page, int size) {
         validateLeaveListPage(page, size);
         if (month == null || year == null) {
-            throw new BadRequestException("month and year are required");
+            throw new BadRequestException(CommonConstants.ERR_MONTH_YEAR_REQUIRED);
         }
         if (month < 1 || month > 12) {
-            throw new BadRequestException("month must be between 1 and 12");
+            throw new BadRequestException(CommonConstants.ERR_MONTH_RANGE);
         }
         Long companyId = requireCallerCompanyId();
         YearMonth ym = YearMonth.of(year, month);
@@ -463,10 +465,10 @@ public class LeaveService {
 
     private static void validateLeaveListPage(int page, int size) {
         if (page < 0) {
-            throw new BadRequestException("Page must be zero or greater");
+            throw new BadRequestException(CommonConstants.ERR_PAGE_MUST_BE_ZERO_OR_GREATER);
         }
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new BadRequestException("Size must be between 1 and " + MAX_PAGE_SIZE);
+            throw new BadRequestException(CommonConstants.pageSizeOutOfRange(MAX_PAGE_SIZE));
         }
     }
 
@@ -664,7 +666,7 @@ public class LeaveService {
     private Long requireCallerUserId() {
         Long userId = SecurityUtil.getCurrentUserId();
         if (userId == null) {
-            throw new UnauthorizedException("Not authenticated");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         return userId;
     }
@@ -672,7 +674,7 @@ public class LeaveService {
     private Long requireCallerCompanyId() {
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new BadRequestException("Caller is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         return companyId;
     }
@@ -682,7 +684,7 @@ public class LeaveService {
         if (!callerCompanyId.equals(userCompanyId)) {
             log.warn("Cross-company leave access blocked — caller={} target={}",
                     callerCompanyId, userCompanyId);
-            throw new UnauthorizedException("Employee does not belong to your company");
+            throw new UnauthorizedException(CommonConstants.ERR_EMPLOYEE_NOT_IN_YOUR_COMPANY);
         }
     }
 

@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.ManualAttendanceRequest;
 import com.hrapp.dto.request.SetOvertimeRequest;
 import com.hrapp.dto.response.AttendanceResponse;
@@ -29,7 +30,7 @@ public class AttendanceController {
     private final AttendanceService attendanceService;
 
     /**
-     * FE GUIDANCE — Multiple punch support:
+     * FE GUIDANCE - Multiple punch support:
      * - Call check-in when employee starts or resumes work
      * - Call check-out when employee stops work (any time while checked in)
      * - After checkout, employee can check in again the same day
@@ -47,7 +48,7 @@ public class AttendanceController {
         AttendanceResponse response = attendanceService.checkIn();
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response, "Checked in successfully"));
+                .body(ApiResponse.success(response, CommonConstants.MSG_CHECKED_IN));
     }
 
     /**
@@ -59,14 +60,14 @@ public class AttendanceController {
     @PreAuthorize("hasRole('EMPLOYEE')")
     public ResponseEntity<ApiResponse<AttendanceResponse>> checkOut() {
         AttendanceResponse response = attendanceService.checkOut();
-        return ResponseEntity.ok(ApiResponse.success(response, "Checked out successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_CHECKED_OUT));
     }
 
     @GetMapping("/today")
     @PreAuthorize("hasRole('EMPLOYEE')")
     public ResponseEntity<ApiResponse<AttendanceResponse>> getTodayAttendance() {
         AttendanceResponse response = attendanceService.getTodayAttendance();
-        return ResponseEntity.ok(ApiResponse.success(response, "Today's attendance retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_TODAY_ATTENDANCE_RETRIEVED));
     }
 
     @GetMapping("/my-history")
@@ -78,7 +79,7 @@ public class AttendanceController {
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<AttendanceResponse> history =
                 attendanceService.getMyAttendanceHistory(month, year, page, size);
-        return ResponseEntity.ok(ApiResponse.success(history, "Attendance history retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(history, CommonConstants.MSG_ATTENDANCE_HISTORY_RETRIEVED));
     }
 
     @GetMapping("/company/today")
@@ -88,7 +89,7 @@ public class AttendanceController {
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<AttendanceResponse> attendance =
                 attendanceService.getCompanyAttendanceToday(page, size);
-        return ResponseEntity.ok(ApiResponse.success(attendance, "Company attendance retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(attendance, CommonConstants.MSG_COMPANY_ATTENDANCE_RETRIEVED));
     }
 
     @GetMapping("/employee/{id}/history")
@@ -101,7 +102,7 @@ public class AttendanceController {
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<AttendanceResponse> history =
                 attendanceService.getEmployeeAttendanceHistory(employeeId, month, year, page, size);
-        return ResponseEntity.ok(ApiResponse.success(history, "Employee attendance history retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(history, CommonConstants.MSG_EMPLOYEE_ATTENDANCE_HISTORY_RETRIEVED));
     }
 
     @PostMapping("/manual")
@@ -109,7 +110,7 @@ public class AttendanceController {
     public ResponseEntity<ApiResponse<AttendanceResponse>> markManualAttendance(
             @Valid @RequestBody ManualAttendanceRequest request) {
         AttendanceResponse response = attendanceService.markManualAttendance(request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Manual attendance recorded successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_MANUAL_ATTENDANCE_RECORDED));
     }
 
     @PostMapping("/{attendanceId}/overtime")
@@ -118,7 +119,7 @@ public class AttendanceController {
             @PathVariable Long attendanceId,
             @Valid @RequestBody SetOvertimeRequest request) {
         AttendanceResponse response = attendanceService.setOvertime(attendanceId, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Overtime updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_OVERTIME_UPDATED));
     }
 
     @PostMapping("/auto-checkout")
@@ -128,6 +129,6 @@ public class AttendanceController {
         int count = attendanceService.autoCheckoutMissedForCaller(companyId);
         return ResponseEntity.ok(ApiResponse.success(
                 null,
-                "Auto checkout processed " + count + " record(s)"));
+                CommonConstants.autoCheckoutProcessed(count)));
     }
 }

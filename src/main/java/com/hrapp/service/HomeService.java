@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.util.AppTime;
 
 import com.hrapp.dto.response.AttendanceResponse;
@@ -109,7 +111,7 @@ public class HomeService {
     private HomeMeResponse buildMe(Long companyId) {
         Long userId = requireCallerUserId();
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_USER_NOT_FOUND));
 
         LocalDate today = AppTime.today();
         YearMonth currentMonth = YearMonth.from(today);
@@ -147,7 +149,7 @@ public class HomeService {
 
     private HomeOpsResponse buildOps(Long companyId) {
         Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
 
         LocalDate today = AppTime.today();
         YearMonth currentMonth = YearMonth.from(today);
@@ -331,7 +333,7 @@ public class HomeService {
         }
         List<String> roles = SecurityUtil.getCurrentUserRoles();
         if (roles.isEmpty()) {
-            throw new UnauthorizedException("Not authenticated");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         return roles.get(0);
     }
@@ -339,7 +341,7 @@ public class HomeService {
     private Long requireCallerUserId() {
         Long userId = SecurityUtil.getCurrentUserId();
         if (userId == null) {
-            throw new UnauthorizedException("Not authenticated");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         return userId;
     }
@@ -347,7 +349,7 @@ public class HomeService {
     private Long requireCallerCompanyId() {
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new BadRequestException("Caller is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         return companyId;
     }

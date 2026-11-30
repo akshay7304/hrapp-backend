@@ -1,5 +1,7 @@
 package com.hrapp.util;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.exception.BadRequestException;
 
 import java.time.DayOfWeek;
@@ -60,7 +62,7 @@ public final class WeekOffSupport {
      */
     public static String toStorage(List<String> weekOffDays) {
         if (weekOffDays == null || weekOffDays.isEmpty()) {
-            throw new BadRequestException("At least one week-off day is required");
+            throw new BadRequestException(CommonConstants.ERR_AT_LEAST_ONE_WEEK_OFF);
         }
         LinkedHashSet<DayOfWeek> unique = new LinkedHashSet<>();
         for (String raw : weekOffDays) {
@@ -75,7 +77,7 @@ public final class WeekOffSupport {
             }
         }
         if (unique.isEmpty()) {
-            throw new BadRequestException("At least one week-off day is required");
+            throw new BadRequestException(CommonConstants.ERR_AT_LEAST_ONE_WEEK_OFF);
         }
         StringBuilder sb = new StringBuilder();
         for (DayOfWeek day : unique) {

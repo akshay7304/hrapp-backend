@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.CompanySettingsRequest;
 import com.hrapp.dto.response.CompanySettingsResponse;
 import com.hrapp.entity.CompanySettings;
@@ -41,7 +43,7 @@ public class CompanySettingsService {
     public CompanySettingsResponse getSettings(Long companyId) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         CompanySettings settings = companySettingsRepository.findByCompanyId(effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company settings not configured"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_SETTINGS_NOT_CONFIGURED));
         return toResponse(settings);
     }
 
@@ -49,7 +51,7 @@ public class CompanySettingsService {
     public CompanySettingsResponse updateSettings(Long companyId, CompanySettingsRequest request) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         CompanySettings settings = companySettingsRepository.findByCompanyId(effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company settings not configured"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_SETTINGS_NOT_CONFIGURED));
 
         // Legacy shift/OT/late fields — optional; attendance uses shift master.
         if (request.getShiftStartTime() != null) {
@@ -91,8 +93,8 @@ public class CompanySettingsService {
                         .filter(other -> !other.getId().equals(settingsId))
                         .ifPresent(other -> {
                             throw new ConflictException(
-                                    "Device serial already registered to another company",
-                                    Map.of("deviceSerial", "Already in use"));
+                                    CommonConstants.ERR_DEVICE_SERIAL_IN_USE,
+                                    Map.of("deviceSerial", CommonConstants.ERR_FIELD_DEVICE_SERIAL_IN_USE));
                         });
             }
             settings.setDeviceSerial(serial);
@@ -122,24 +124,24 @@ public class CompanySettingsService {
         if (request.getWeekOffDay() != null && !request.getWeekOffDay().isBlank()) {
             return WeekOffSupport.toStorage(List.of(request.getWeekOffDay().trim()));
         }
-        throw new BadRequestException("weekOffDays (or legacy weekOffDay) is required");
+        throw new BadRequestException(CommonConstants.ERR_WEEK_OFF_REQUIRED);
     }
 
     private Long resolveCompanyId(Long pathCompanyId) {
         if (SecurityUtil.hasRole(ROLE_SUPERADMIN)) {
             if (pathCompanyId == null) {
-                throw new BadRequestException("companyId is required");
+                throw new BadRequestException(CommonConstants.ERR_COMPANY_ID_REQUIRED);
             }
             companyRepository.findById(pathCompanyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
             return pathCompanyId;
         }
         Long callerCompanyId = SecurityUtil.getCurrentUserCompanyId();
         if (callerCompanyId == null) {
-            throw new UnauthorizedException("Caller is not bound to a company");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         if (pathCompanyId != null && !pathCompanyId.equals(callerCompanyId)) {
-            throw new UnauthorizedException("Cannot access another company's data");
+            throw new UnauthorizedException(CommonConstants.ERR_CANNOT_ACCESS_OTHER_COMPANY);
         }
         return callerCompanyId;
     }

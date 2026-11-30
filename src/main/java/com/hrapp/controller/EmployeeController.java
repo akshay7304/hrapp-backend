@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.CreateEmployeeRequest;
 import com.hrapp.dto.request.UpdateEmployeeRequest;
 import com.hrapp.dto.request.UpdateEmployeeStatusRequest;
@@ -42,7 +43,7 @@ public class EmployeeController {
         EmployeeResponse response = employeeService.createEmployee(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response, "Employee created successfully"));
+                .body(ApiResponse.success(response, CommonConstants.MSG_EMPLOYEE_CREATED));
     }
 
     @GetMapping
@@ -55,7 +56,7 @@ public class EmployeeController {
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<EmployeeResponse> employees =
                 employeeService.getAllEmployees(departmentId, statusId, search, page, size);
-        return ResponseEntity.ok(ApiResponse.success(employees, "Employees retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(employees, CommonConstants.MSG_EMPLOYEES_RETRIEVED));
     }
 
     /** Create/edit form dropdowns. Declared before {@code /{id}}. */
@@ -63,21 +64,21 @@ public class EmployeeController {
     @PreAuthorize("hasAnyRole('ADMIN','HR')")
     public ResponseEntity<ApiResponse<EmployeeSetupResponse>> getEmployeeSetup() {
         EmployeeSetupResponse response = employeeService.getEmployeeSetup();
-        return ResponseEntity.ok(ApiResponse.success(response, "Employee setup retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_EMPLOYEE_SETUP_RETRIEVED));
     }
 
     /** Logged-in user's own employee record. Declared before {@code /{id}}. */
     @GetMapping("/profile")
     public ResponseEntity<ApiResponse<EmployeeResponse>> getMyProfile() {
         EmployeeResponse response = employeeService.getMyProfile();
-        return ResponseEntity.ok(ApiResponse.success(response, "Profile retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_PROFILE_RETRIEVED));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','HR')")
     public ResponseEntity<ApiResponse<EmployeeResponse>> getEmployeeById(@PathVariable Long id) {
         EmployeeResponse response = employeeService.getEmployeeById(id);
-        return ResponseEntity.ok(ApiResponse.success(response, "Employee retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_EMPLOYEE_RETRIEVED));
     }
 
     /** Same payload as {@code GET /payroll/salary-structure/{userId}}. */
@@ -86,7 +87,7 @@ public class EmployeeController {
     public ResponseEntity<ApiResponse<List<SalaryStructureResponse>>> getEmployeeSalaryStructure(
             @PathVariable("id") Long id) {
         List<SalaryStructureResponse> data = employeeService.getEmployeeSalaryStructure(id);
-        return ResponseEntity.ok(ApiResponse.success(data, "Salary structures fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_SALARY_STRUCTURES_FETCHED));
     }
 
     /**
@@ -100,7 +101,7 @@ public class EmployeeController {
             @RequestParam(required = false) Integer month,
             @RequestParam(required = false) Integer year) {
         List<SalaryAdjustmentResponse> data = employeeService.getEmployeeAdjustments(id, month, year);
-        return ResponseEntity.ok(ApiResponse.success(data, "Adjustments fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADJUSTMENTS_FETCHED));
     }
 
     @PutMapping("/{id}")
@@ -109,7 +110,7 @@ public class EmployeeController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateEmployeeRequest request) {
         EmployeeResponse response = employeeService.updateEmployee(id, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Employee updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_EMPLOYEE_UPDATED));
     }
 
     @PutMapping("/{id}/status")
@@ -118,6 +119,6 @@ public class EmployeeController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateEmployeeStatusRequest request) {
         EmployeeResponse response = employeeService.updateEmployeeStatus(id, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Employee status updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_EMPLOYEE_STATUS_UPDATED));
     }
 }

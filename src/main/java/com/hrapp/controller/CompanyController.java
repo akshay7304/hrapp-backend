@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.CreateCompanyRequest;
 import com.hrapp.dto.request.UpdateCompanyRequest;
 import com.hrapp.dto.request.UpdateCompanyStatusRequest;
@@ -37,7 +38,7 @@ public class CompanyController {
             @Valid @RequestBody CreateCompanyRequest request) {
         CompanyDetailResponse data = companyService.createCompany(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Company created successfully"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_COMPANY_CREATED));
     }
 
     @GetMapping
@@ -45,13 +46,13 @@ public class CompanyController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<CompanyResponse> data = companyService.getAllCompanies(page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Companies fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_COMPANIES_FETCHED));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<CompanyDetailResponse>> getCompanyById(@PathVariable("id") Long id) {
         CompanyDetailResponse data = companyService.getCompanyById(id);
-        return ResponseEntity.ok(ApiResponse.success(data, "Company fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_COMPANY_FETCHED));
     }
 
     @PutMapping("/{id}")
@@ -59,7 +60,7 @@ public class CompanyController {
             @PathVariable("id") Long id,
             @Valid @RequestBody UpdateCompanyRequest request) {
         CompanyResponse data = companyService.updateCompany(id, request);
-        return ResponseEntity.ok(ApiResponse.success(data, "Company updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_COMPANY_UPDATED));
     }
 
     @PutMapping("/{id}/status")
@@ -67,6 +68,6 @@ public class CompanyController {
             @PathVariable("id") Long id,
             @Valid @RequestBody UpdateCompanyStatusRequest request) {
         CompanyResponse data = companyService.updateCompanyStatus(id, request);
-        return ResponseEntity.ok(ApiResponse.success(data, "Company status updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_COMPANY_STATUS_UPDATED));
     }
 }

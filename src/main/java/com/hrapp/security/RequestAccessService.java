@@ -1,5 +1,7 @@
 package com.hrapp.security;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.entity.User;
 import com.hrapp.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +41,7 @@ public class RequestAccessService {
     @Transactional(readOnly = true)
     public Optional<String> denyReason(Long userId, Instant tokenIssuedAt) {
         if (userId == null) {
-            return Optional.of("Not authenticated");
+            return Optional.of(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         CachedAccess snap = cache.compute(userId, (id, existing) -> {
             long now = System.currentTimeMillis();
@@ -50,7 +52,7 @@ public class RequestAccessService {
         });
 
         if (snap.missing()) {
-            return Optional.of("User not found");
+            return Optional.of(CommonConstants.ERR_USER_NOT_FOUND);
         }
         if (tokenIssuedAt != null
                 && snap.tokensRevokedBefore() != null
@@ -74,7 +76,7 @@ public class RequestAccessService {
     private CachedAccess load(Long userId, long loadedAtMs) {
         Optional<User> opt = userRepository.findAccessSnapshotById(userId);
         if (opt.isEmpty()) {
-            return new CachedAccess(true, Instant.EPOCH, Optional.of("User not found"), loadedAtMs);
+            return new CachedAccess(true, Instant.EPOCH, Optional.of(CommonConstants.ERR_USER_NOT_FOUND), loadedAtMs);
         }
         User user = opt.get();
         Instant cutoff = Instant.EPOCH;

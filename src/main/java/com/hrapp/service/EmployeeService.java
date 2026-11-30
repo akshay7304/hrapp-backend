@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.CreateEmployeeRequest;
 import com.hrapp.dto.request.UpdateEmployeeRequest;
 import com.hrapp.dto.request.UpdateEmployeeStatusRequest;
@@ -93,8 +95,8 @@ public class EmployeeService {
 
         if (userRepository.existsByMobile(request.getMobile())) {
             throw new ConflictException(
-                    "Mobile number is already registered",
-                    Map.of("mobile", "Mobile number is already registered"));
+                    CommonConstants.MSG_MOBILE_ALREADY_REGISTERED,
+                    Map.of("mobile", CommonConstants.MSG_MOBILE_ALREADY_REGISTERED));
         }
 
         String empCode = resolveEmployeeCode(request.getEmpCode(), companyId);
@@ -103,10 +105,10 @@ public class EmployeeService {
         Designation designation = requireDesignation(
                 request.getDesignationId(), companyId, "Designation does not belong to your company");
         UserStatus activeStatus = userStatusRepository.findByName(STATUS_ACTIVE)
-                .orElseThrow(() -> new BadRequestException("'" + STATUS_ACTIVE + "' status is not configured"));
+                .orElseThrow(() -> new BadRequestException(CommonConstants.statusNotConfigured(STATUS_ACTIVE)));
         Role role = requireAssignableRole(request.getRoleId());
         Company company = companyRepository.findByIdAndIsActive(companyId, true)
-                .orElseThrow(() -> new BadRequestException("Company is inactive or does not exist"));
+                .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_COMPANY_INACTIVE_OR_MISSING));
 
         String temporaryPassword = TempPasswordUtil.generate(10);
         User user = userRepository.save(User.builder()
@@ -168,10 +170,10 @@ public class EmployeeService {
     @Transactional(readOnly = true)
     public List<SalaryAdjustmentResponse> getEmployeeAdjustments(Long employeeId, Integer month, Integer year) {
         if ((month == null) != (year == null)) {
-            throw new BadRequestException("Provide both month and year, or omit both");
+            throw new BadRequestException(CommonConstants.ERR_PROVIDE_BOTH_MONTH_YEAR);
         }
         if (month != null && (month < 1 || month > 12)) {
-            throw new BadRequestException("Month must be between 1 and 12");
+            throw new BadRequestException(CommonConstants.ERR_MONTH_RANGE);
         }
         return payrollService.getAdjustments(employeeId, month, year);
     }
@@ -196,7 +198,7 @@ public class EmployeeService {
         if (request.getFullName() != null) {
             String fullName = request.getFullName().trim();
             if (fullName.isEmpty()) {
-                throw new BadRequestException("Full name is required");
+                throw new BadRequestException(CommonConstants.ERR_FULL_NAME_REQUIRED);
             }
             user.setFullName(fullName);
         }
@@ -230,7 +232,7 @@ public class EmployeeService {
     public EmployeeResponse updateEmployeeStatus(Long id, UpdateEmployeeStatusRequest request) {
         User user = requireEmployeeInCallerCompany(id);
         UserStatus status = userStatusRepository.findById(request.getStatusId())
-                .orElseThrow(() -> new ResourceNotFoundException("Status not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_STATUS_NOT_FOUND));
         user.setStatus(status);
         userRepository.save(user);
 
@@ -247,16 +249,16 @@ public class EmployeeService {
     public EmployeeResponse getMyProfile() {
         Long userId = SecurityUtil.getCurrentUserId();
         if (userId == null) {
-            throw new UnauthorizedException("Not authenticated");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         return employeeJdbcRepository.getEmployeeById(userId)
                 .map(this::toEmployeeResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_PROFILE_NOT_FOUND));
     }
 
     private User requireEmployeeInCallerCompany(Long id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         Long companyId = user.getCompany() != null ? user.getCompany().getId() : null;
         ensureEmployeeBelongsToCallerCompany(companyId);
         return user;
@@ -264,7 +266,7 @@ public class EmployeeService {
 
     private EmployeeRow requireEmployeeById(Long id) {
         return employeeJdbcRepository.getEmployeeById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
     }
 
     private Department requireDepartment(Long departmentId, Long companyId, String message) {
@@ -279,7 +281,7 @@ public class EmployeeService {
 
     private Role requireAssignableRole(Long roleId) {
         Role role = roleRepository.findById(roleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_ROLE_NOT_FOUND));
         roleService.ensureAssignable(role);
         return role;
     }
@@ -310,14 +312,14 @@ public class EmployeeService {
     private Long requireCallerCompanyId() {
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new BadRequestException("Caller is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         return companyId;
     }
 
     private static Long requireEmployeeCompanyId(Long companyId, String assignment) {
         if (companyId == null) {
-            throw new BadRequestException("Cannot assign " + assignment + " — employee has no company");
+            throw new BadRequestException(CommonConstants.cannotAssignNoCompany(assignment));
         }
         return companyId;
     }
@@ -330,7 +332,7 @@ public class EmployeeService {
         if (callerCompanyId == null || !callerCompanyId.equals(targetCompanyId)) {
             log.warn("Cross-company access blocked — caller company={} target company={}",
                     callerCompanyId, targetCompanyId);
-            throw new UnauthorizedException("You do not have access to this employee");
+            throw new UnauthorizedException(CommonConstants.ERR_NO_ACCESS_TO_EMPLOYEE);
         }
     }
 
@@ -339,8 +341,8 @@ public class EmployeeService {
             String code = requested.trim();
             if (userRepository.existsByEmpCodeAndCompanyId(code, companyId)) {
                 throw new ConflictException(
-                        "Employee code already exists in this company",
-                        Map.of("empCode", "Employee code already exists in this company"));
+                        CommonConstants.MSG_EMP_CODE_ALREADY_EXISTS,
+                        Map.of("empCode", CommonConstants.MSG_EMP_CODE_ALREADY_EXISTS));
             }
             return code;
         }
@@ -350,10 +352,10 @@ public class EmployeeService {
 
     private static void validateEmployeeListPage(int page, int size) {
         if (page < 0) {
-            throw new BadRequestException("Page must be zero or greater");
+            throw new BadRequestException(CommonConstants.ERR_PAGE_MUST_BE_ZERO_OR_GREATER);
         }
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new BadRequestException("Size must be between 1 and " + MAX_PAGE_SIZE);
+            throw new BadRequestException(CommonConstants.pageSizeOutOfRange(MAX_PAGE_SIZE));
         }
     }
 

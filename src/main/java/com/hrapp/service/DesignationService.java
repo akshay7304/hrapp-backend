@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.DesignationRequest;
 import com.hrapp.dto.response.DesignationResponse;
 import com.hrapp.entity.Company;
@@ -33,11 +35,11 @@ public class DesignationService {
         Long companyId = requireCallerCompanyId();
 
         if (designationRepository.existsByCompanyIdAndName(companyId, request.getName())) {
-            throw new ConflictException("Designation with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_DESIGNATION_NAME_EXISTS);
         }
 
         Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
 
         Designation designation = Designation.builder()
                 .company(company)
@@ -62,11 +64,11 @@ public class DesignationService {
         Long companyId = requireCallerCompanyId();
 
         Designation designation = designationRepository.findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Designation not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_DESIGNATION_NOT_FOUND));
 
         if (!designation.getName().equalsIgnoreCase(request.getName())
                 && designationRepository.existsByCompanyIdAndName(companyId, request.getName())) {
-            throw new ConflictException("Designation with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_DESIGNATION_NAME_EXISTS);
         }
 
         designation.setName(request.getName());
@@ -81,7 +83,7 @@ public class DesignationService {
         Long companyId = requireCallerCompanyId();
 
         Designation designation = designationRepository.findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Designation not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_DESIGNATION_NOT_FOUND));
 
         long inUse = userRepository.countByDesignationId(id);
         if (inUse > 0) {
@@ -97,7 +99,7 @@ public class DesignationService {
     private Long requireCallerCompanyId() {
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new BadRequestException("Caller is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         return companyId;
     }

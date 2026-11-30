@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.LeaveTypeRequest;
 import com.hrapp.dto.response.LeaveTypeResponse;
 import com.hrapp.service.LeaveTypeService;
@@ -37,14 +38,14 @@ public class LeaveTypeController {
         LeaveTypeResponse response = leaveTypeService.createLeaveType(companyId, request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response, "Leave type created successfully"));
+                .body(ApiResponse.success(response, CommonConstants.MSG_LEAVE_TYPE_CREATED));
     }
 
     @GetMapping("/company/{companyId}")
     public ResponseEntity<ApiResponse<List<LeaveTypeResponse>>> getLeaveTypes(
             @PathVariable Long companyId) {
         List<LeaveTypeResponse> leaveTypes = leaveTypeService.getLeaveTypes(companyId);
-        return ResponseEntity.ok(ApiResponse.success(leaveTypes, "Leave types retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(leaveTypes, CommonConstants.MSG_LEAVE_TYPES_RETRIEVED));
     }
 
     @PutMapping("/company/{companyId}/{id}")
@@ -54,7 +55,7 @@ public class LeaveTypeController {
             @PathVariable Long id,
             @Valid @RequestBody LeaveTypeRequest request) {
         LeaveTypeResponse response = leaveTypeService.updateLeaveType(companyId, id, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Leave type updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_LEAVE_TYPE_UPDATED));
     }
 
     @DeleteMapping("/company/{companyId}/{id}")
@@ -63,6 +64,6 @@ public class LeaveTypeController {
             @PathVariable Long companyId,
             @PathVariable Long id) {
         leaveTypeService.deleteLeaveType(companyId, id);
-        return ResponseEntity.ok(ApiResponse.success(null, "Leave type deleted successfully"));
+        return ResponseEntity.ok(ApiResponse.success(null, CommonConstants.MSG_LEAVE_TYPE_DELETED));
     }
 }

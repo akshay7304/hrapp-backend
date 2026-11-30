@@ -1,6 +1,7 @@
 package com.hrapp.exception;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -57,7 +58,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error(
-                        "Access denied. You do not have permission to perform this action.", null));
+                        CommonConstants.MSG_ACCESS_DENIED, null));
     }
 
     @ExceptionHandler(BadRequestException.class)
@@ -90,7 +91,7 @@ public class GlobalExceptionHandler {
         log.warn("Validation failed: {}", fieldErrors);
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Validation failed", fieldErrors));
+                .body(ApiResponse.error(CommonConstants.MSG_VALIDATION_FAILED, fieldErrors));
     }
 
     /** Body fails to parse (malformed JSON, wrong Content-Type, missing body, etc.). */
@@ -99,18 +100,18 @@ public class GlobalExceptionHandler {
         log.warn("Malformed request body: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Invalid request format or missing request body", null));
+                .body(ApiResponse.error(CommonConstants.MSG_INVALID_REQUEST_BODY, null));
     }
 
     /** Path / query parameter can't be converted to the controller's expected type. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiResponse<?>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         String expectedType = ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "?";
-        log.warn("Argument type mismatch — param='{}' value='{}' expected={}",
+        log.warn("Argument type mismatch - param='{}' value='{}' expected={}",
                 ex.getName(), ex.getValue(), expectedType);
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Invalid value for parameter", null));
+                .body(ApiResponse.error(CommonConstants.MSG_INVALID_PARAMETER, null));
     }
 
     /** HTTP verb not supported by the matched route (e.g. POST on a GET-only endpoint). */
@@ -119,11 +120,11 @@ public class GlobalExceptionHandler {
         log.warn("Method not allowed: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.METHOD_NOT_ALLOWED)
-                .body(ApiResponse.error("Method not allowed for this endpoint", null));
+                .body(ApiResponse.error(CommonConstants.MSG_METHOD_NOT_ALLOWED, null));
     }
 
     /**
-     * DB constraint blew up — typically a unique-key collision or FK violation.
+     * DB constraint blew up - typically a unique-key collision or FK violation.
      * Treated as 409 because the caller can usually fix it (pick a different
      * value, dedupe, etc.).
      */
@@ -138,24 +139,24 @@ public class GlobalExceptionHandler {
         if (lower.contains("uq_mobile") || lower.contains("mobile")) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ApiResponse.error(
-                            "Mobile number is already registered",
-                            Map.of("adminMobile", "Mobile number is already registered")));
+                            CommonConstants.MSG_MOBILE_ALREADY_REGISTERED,
+                            Map.of("adminMobile", CommonConstants.MSG_MOBILE_ALREADY_REGISTERED)));
         }
         if (lower.contains("uq_emp_code") || lower.contains("emp_code")) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ApiResponse.error(
-                            "Employee code already exists in this company",
-                            Map.of("empCode", "Employee code already exists in this company")));
+                            CommonConstants.MSG_EMP_CODE_ALREADY_EXISTS,
+                            Map.of("empCode", CommonConstants.MSG_EMP_CODE_ALREADY_EXISTS)));
         }
         if (lower.contains("uq_role_name") || lower.contains("uq_status_name")) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(ApiResponse.error("A record with this name already exists", null));
+                    .body(ApiResponse.error(CommonConstants.MSG_NAME_ALREADY_EXISTS, null));
         }
 
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(ApiResponse.error(
-                        "Data conflict - record already exists or constraint violation", null));
+                        CommonConstants.MSG_DATA_CONFLICT, null));
     }
 
     /** A required {@code @RequestParam} was missing from the request. */
@@ -165,7 +166,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(
-                        "Required parameter is missing: " + ex.getParameterName(), null));
+                        CommonConstants.requiredParameterMissing(ex.getParameterName()), null));
     }
 
     /** Spring 6.1+: hit when no controller matches and there's no static resource either. */
@@ -174,7 +175,7 @@ public class GlobalExceptionHandler {
         log.warn("Endpoint not found: {} {}", ex.getHttpMethod(), ex.getResourcePath());
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error("Endpoint not found", null));
+                .body(ApiResponse.error(CommonConstants.MSG_ENDPOINT_NOT_FOUND, null));
     }
 
     @ExceptionHandler(Exception.class)
@@ -182,6 +183,6 @@ public class GlobalExceptionHandler {
         log.error("Unhandled exception", ex);
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error("Something went wrong. Please try again later.", null));
+                .body(ApiResponse.error(CommonConstants.MSG_INTERNAL_ERROR, null));
     }
 }

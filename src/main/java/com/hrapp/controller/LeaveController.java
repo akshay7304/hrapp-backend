@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.ActionLeaveRequest;
 import com.hrapp.dto.request.ApplyLeaveRequest;
 import com.hrapp.dto.response.LeaveBalanceResponse;
@@ -38,7 +39,7 @@ public class LeaveController {
     public ResponseEntity<ApiResponse<List<LeaveBalanceResponse>>> getMyLeaveBalances(
             @RequestParam Integer year) {
         List<LeaveBalanceResponse> data = leaveService.getMyLeaveBalances(year);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave balances fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_BALANCES_FETCHED));
     }
 
     @GetMapping("/balances/employee/{id}")
@@ -47,11 +48,11 @@ public class LeaveController {
             @PathVariable("id") Long id,
             @RequestParam Integer year) {
         List<LeaveBalanceResponse> data = leaveService.getEmployeeLeaveBalances(id, year);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave balances fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_BALANCES_FETCHED));
     }
 
     /**
-     * Retro-init leave balances for an existing employee — meant for users that
+     * Retro-init leave balances for an existing employee - meant for users that
      * were created before automatic initialization on hire was in place. Safe to
      * call repeatedly: the service skips leave types that already have a balance
      * row for the current year.
@@ -61,7 +62,7 @@ public class LeaveController {
     public ResponseEntity<ApiResponse<List<LeaveBalanceResponse>>> initializeLeaveBalances(
             @PathVariable("userId") Long userId) {
         List<LeaveBalanceResponse> data = leaveService.initializeLeaveBalancesManually(userId);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave balances initialized successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_BALANCES_INITIALIZED));
     }
 
     /**
@@ -74,7 +75,7 @@ public class LeaveController {
             @Valid @RequestBody ApplyLeaveRequest request) {
         LeaveRequestResponse data = leaveService.applyLeave(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Leave applied successfully"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_LEAVE_APPLIED));
     }
 
     @PutMapping("/{id}/action")
@@ -83,7 +84,7 @@ public class LeaveController {
             @PathVariable("id") Long id,
             @Valid @RequestBody ActionLeaveRequest request) {
         LeaveRequestResponse data = leaveService.actionLeave(id, request);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave action recorded successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_ACTION_RECORDED));
     }
 
     /**
@@ -98,10 +99,10 @@ public class LeaveController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<LeaveRequestResponse> data = leaveService.getMyLeaveRequests(month, year, page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave requests fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_REQUESTS_FETCHED));
     }
 
-    /** Web-app alias for personal leave history — same data as {@code GET /leaves/my}. */
+    /** Web-app alias for personal leave history - same data as {@code GET /leaves/my}. */
     @GetMapping("/history")
     @PreAuthorize("hasAnyRole('ADMIN','HR','EMPLOYEE')")
     public ResponseEntity<ApiResponse<PageResponse<LeaveRequestResponse>>> getMyLeaveHistory(
@@ -110,7 +111,7 @@ public class LeaveController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<LeaveRequestResponse> data = leaveService.getMyLeaveRequests(month, year, page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave history fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_HISTORY_FETCHED));
     }
 
     @GetMapping("/pending")
@@ -119,7 +120,7 @@ public class LeaveController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<LeaveRequestResponse> data = leaveService.getPendingLeaveRequests(page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Pending leave requests fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_PENDING_LEAVE_REQUESTS_FETCHED));
     }
 
     @GetMapping("/company")
@@ -133,20 +134,20 @@ public class LeaveController {
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<LeaveRequestResponse> data =
                 leaveService.getCompanyLeaveRequests(month, year, status, employeeId, page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave requests fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_REQUESTS_FETCHED));
     }
 
     @DeleteMapping("/{id}/cancel")
     @PreAuthorize("hasAnyRole('ADMIN','HR','EMPLOYEE')")
     public ResponseEntity<ApiResponse<LeaveRequestResponse>> cancelLeave(@PathVariable("id") Long id) {
         LeaveRequestResponse data = leaveService.cancelLeave(id);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave cancelled successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_CANCELLED));
     }
 
     @DeleteMapping("/{id}/admin-cancel")
     @PreAuthorize("hasAnyRole('ADMIN','HR')")
     public ResponseEntity<ApiResponse<LeaveRequestResponse>> adminCancelLeave(@PathVariable("id") Long id) {
         LeaveRequestResponse data = leaveService.adminCancelLeave(id);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave cancelled successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_CANCELLED));
     }
 }

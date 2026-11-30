@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.AssignShiftRequest;
 import com.hrapp.dto.request.ShiftRequest;
 import com.hrapp.dto.response.ResolvedShiftResponse;
@@ -47,7 +48,7 @@ public class ShiftController {
         ShiftResponse response = shiftService.createShift(companyId, request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response, "Shift created successfully"));
+                .body(ApiResponse.success(response, CommonConstants.MSG_SHIFT_CREATED));
     }
 
     @GetMapping("/company/{companyId}")
@@ -56,7 +57,7 @@ public class ShiftController {
             @PathVariable Long companyId,
             @RequestParam(defaultValue = "true") boolean activeOnly) {
         List<ShiftResponse> shifts = shiftService.listShifts(companyId, activeOnly);
-        return ResponseEntity.ok(ApiResponse.success(shifts, "Shifts retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(shifts, CommonConstants.MSG_SHIFTS_RETRIEVED));
     }
 
     // Literal paths before /{id} so "assignments" / "resolve" are not captured as ids.
@@ -69,7 +70,7 @@ public class ShiftController {
         ShiftAssignmentResponse response = shiftAssignmentService.assignShift(companyId, request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response, "Shift assigned successfully"));
+                .body(ApiResponse.success(response, CommonConstants.MSG_SHIFT_ASSIGNED));
     }
 
     @GetMapping("/company/{companyId}/assignments/employee/{userId}")
@@ -79,7 +80,7 @@ public class ShiftController {
             @PathVariable Long userId) {
         List<ShiftAssignmentResponse> data =
                 shiftAssignmentService.getAssignmentHistory(companyId, userId);
-        return ResponseEntity.ok(ApiResponse.success(data, "Shift assignment history retrieved"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_SHIFT_ASSIGNMENT_HISTORY_RETRIEVED));
     }
 
     @GetMapping("/company/{companyId}/resolve")
@@ -89,7 +90,7 @@ public class ShiftController {
             @RequestParam Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         ResolvedShiftResponse data = shiftAssignmentService.resolveForUser(companyId, userId, date);
-        return ResponseEntity.ok(ApiResponse.success(data, "Shift resolved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_SHIFT_RESOLVED));
     }
 
     @GetMapping("/my/resolve")
@@ -97,7 +98,7 @@ public class ShiftController {
     public ResponseEntity<ApiResponse<ResolvedShiftResponse>> resolveMyShift(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         ResolvedShiftResponse data = shiftAssignmentService.resolveMine(date);
-        return ResponseEntity.ok(ApiResponse.success(data, "Shift resolved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_SHIFT_RESOLVED));
     }
 
     @GetMapping("/company/{companyId}/{id}")
@@ -106,7 +107,7 @@ public class ShiftController {
             @PathVariable Long companyId,
             @PathVariable Long id) {
         ShiftResponse response = shiftService.getShift(companyId, id);
-        return ResponseEntity.ok(ApiResponse.success(response, "Shift retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_SHIFT_RETRIEVED));
     }
 
     @PutMapping("/company/{companyId}/{id}")
@@ -116,7 +117,7 @@ public class ShiftController {
             @PathVariable Long id,
             @Valid @RequestBody ShiftRequest request) {
         ShiftResponse response = shiftService.updateShift(companyId, id, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Shift updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_SHIFT_UPDATED));
     }
 
     @DeleteMapping("/company/{companyId}/{id}")
@@ -125,7 +126,7 @@ public class ShiftController {
             @PathVariable Long companyId,
             @PathVariable Long id) {
         ShiftResponse response = shiftService.deactivateShift(companyId, id);
-        return ResponseEntity.ok(ApiResponse.success(response, "Shift deactivated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_SHIFT_DEACTIVATED));
     }
 
     @PostMapping("/company/{companyId}/{id}/reactivate")
@@ -134,6 +135,6 @@ public class ShiftController {
             @PathVariable Long companyId,
             @PathVariable Long id) {
         ShiftResponse response = shiftService.reactivateShift(companyId, id);
-        return ResponseEntity.ok(ApiResponse.success(response, "Shift reactivated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_SHIFT_REACTIVATED));
     }
 }

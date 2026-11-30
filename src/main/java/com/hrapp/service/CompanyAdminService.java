@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.AssignAdminRequest;
 import com.hrapp.dto.response.EmployeeResponse;
 import com.hrapp.entity.Role;
@@ -55,16 +57,16 @@ public class CompanyAdminService {
     public EmployeeResponse assignAdmin(Long companyId, AssignAdminRequest request) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureUserInCompany(user, effectiveCompanyId);
 
         if (userRoleRepository.existsByUser_IdAndRole_Name(user.getId(), ROLE_ADMIN)) {
             throw new ConflictException(
-                    "User is already a company admin",
-                    Map.of("userId", "Already an admin"));
+                    CommonConstants.ERR_USER_ALREADY_ADMIN,
+                    Map.of("userId", CommonConstants.ERR_FIELD_ALREADY_ADMIN));
         }
         if (userRoleRepository.existsByUser_IdAndRole_Name(user.getId(), ROLE_SUPERADMIN)) {
-            throw new BadRequestException("Cannot change SUPERADMIN via company admin APIs");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_CHANGE_SUPERADMIN);
         }
 
         replacePrimaryRole(user, ROLE_ADMIN);
@@ -77,16 +79,16 @@ public class CompanyAdminService {
     public EmployeeResponse revokeAdmin(Long companyId, Long userId) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureUserInCompany(user, effectiveCompanyId);
 
         if (!userRoleRepository.existsByUser_IdAndRole_Name(user.getId(), ROLE_ADMIN)) {
-            throw new BadRequestException("User is not a company admin");
+            throw new BadRequestException(CommonConstants.ERR_USER_NOT_COMPANY_ADMIN);
         }
 
         List<User> admins = userRepository.findByCompanyIdAndRoleName(effectiveCompanyId, ROLE_ADMIN);
         if (admins.size() <= 1) {
-            throw new BadRequestException("Cannot revoke the last company admin");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_REVOKE_LAST_ADMIN);
         }
 
         replacePrimaryRole(user, ROLE_EMPLOYEE);
@@ -98,7 +100,7 @@ public class CompanyAdminService {
 
     private void replacePrimaryRole(User user, String roleName) {
         Role role = roleRepository.findByName(roleName)
-                .orElseThrow(() -> new BadRequestException("Role '" + roleName + "' is not configured"));
+                .orElseThrow(() -> new BadRequestException(CommonConstants.roleNotConfigured(roleName)));
         userRoleRepository.deleteByUser_Id(user.getId());
         userRoleRepository.save(UserRole.builder().user(user).role(role).build());
     }
@@ -110,18 +112,18 @@ public class CompanyAdminService {
     private Long resolveCompanyId(Long pathCompanyId) {
         if (SecurityUtil.hasRole(ROLE_SUPERADMIN)) {
             if (pathCompanyId == null) {
-                throw new BadRequestException("companyId is required");
+                throw new BadRequestException(CommonConstants.ERR_COMPANY_ID_REQUIRED);
             }
             companyRepository.findById(pathCompanyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
             return pathCompanyId;
         }
         Long callerCompanyId = SecurityUtil.getCurrentUserCompanyId();
         if (callerCompanyId == null) {
-            throw new UnauthorizedException("Caller is not bound to a company");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         if (pathCompanyId != null && !pathCompanyId.equals(callerCompanyId)) {
-            throw new UnauthorizedException("Cannot manage admins for another company");
+            throw new UnauthorizedException(CommonConstants.ERR_CANNOT_MANAGE_ADMINS_OTHER_COMPANY);
         }
         return callerCompanyId;
     }
@@ -129,7 +131,7 @@ public class CompanyAdminService {
     private void ensureUserInCompany(User user, Long companyId) {
         Long userCompanyId = user.getCompany() != null ? user.getCompany().getId() : null;
         if (!companyId.equals(userCompanyId)) {
-            throw new UnauthorizedException("Employee does not belong to this company");
+            throw new UnauthorizedException(CommonConstants.ERR_EMPLOYEE_NOT_IN_COMPANY);
         }
     }
 }

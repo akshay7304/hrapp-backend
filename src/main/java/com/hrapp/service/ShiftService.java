@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.ShiftRequest;
 import com.hrapp.dto.response.ShiftResponse;
 import com.hrapp.entity.Company;
@@ -41,11 +43,11 @@ public class ShiftService {
         boolean overnight = resolveOvernight(request);
 
         if (shiftRepository.existsByCompanyIdAndNameIgnoreCase(effectiveCompanyId, name)) {
-            throw new ConflictException("Shift with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_SHIFT_NAME_EXISTS);
         }
 
         Company company = companyRepository.findById(effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
 
         boolean makeDefault = Boolean.TRUE.equals(request.getIsDefault());
         if (makeDefault) {
@@ -85,7 +87,7 @@ public class ShiftService {
     public ShiftResponse getShift(Long companyId, Long id) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         Shift shift = shiftRepository.findByIdAndCompanyId(id, effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Shift not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_SHIFT_NOT_FOUND));
         return toResponse(shift);
     }
 
@@ -93,9 +95,9 @@ public class ShiftService {
     public ShiftResponse updateShift(Long companyId, Long id, ShiftRequest request) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         Shift shift = shiftRepository.findByIdAndCompanyId(id, effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Shift not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_SHIFT_NOT_FOUND));
         if (!Boolean.TRUE.equals(shift.getIsActive())) {
-            throw new BadRequestException("Cannot update an inactive shift — reactivate it first");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_UPDATE_INACTIVE_SHIFT);
         }
 
         String name = normalizeName(request.getName());
@@ -103,7 +105,7 @@ public class ShiftService {
         boolean overnight = resolveOvernight(request);
 
         if (shiftRepository.existsByCompanyIdAndNameIgnoreCaseAndIdNot(effectiveCompanyId, name, id)) {
-            throw new ConflictException("Shift with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_SHIFT_NAME_EXISTS);
         }
 
         boolean makeDefault = Boolean.TRUE.equals(request.getIsDefault());
@@ -134,7 +136,7 @@ public class ShiftService {
     public ShiftResponse deactivateShift(Long companyId, Long id) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         Shift shift = shiftRepository.findByIdAndCompanyId(id, effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Shift not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_SHIFT_NOT_FOUND));
         if (!Boolean.TRUE.equals(shift.getIsActive())) {
             return toResponse(shift);
         }
@@ -149,14 +151,14 @@ public class ShiftService {
     public ShiftResponse reactivateShift(Long companyId, Long id) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         Shift shift = shiftRepository.findByIdAndCompanyId(id, effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Shift not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_SHIFT_NOT_FOUND));
         if (Boolean.TRUE.equals(shift.getIsActive())) {
             return toResponse(shift);
         }
         if (shiftRepository.existsByCompanyIdAndNameIgnoreCaseAndIdNot(
                 effectiveCompanyId, shift.getName(), id)) {
             throw new ConflictException(
-                    "Cannot reactivate: another shift already uses the name '" + shift.getName() + "'");
+                    CommonConstants.cannotReactivateShiftName(shift.getName()));
         }
         shift.setIsActive(true);
         shift = shiftRepository.save(shift);
@@ -166,7 +168,7 @@ public class ShiftService {
 
     private void validateHours(ShiftRequest request) {
         if (request.getHalfDayHours().compareTo(request.getFullDayHours()) > 0) {
-            throw new BadRequestException("Half day hours cannot exceed full day hours");
+            throw new BadRequestException(CommonConstants.ERR_HALF_DAY_HOURS_EXCEED_FULL);
         }
     }
 
@@ -200,18 +202,18 @@ public class ShiftService {
     private Long resolveCompanyId(Long pathCompanyId) {
         if (SecurityUtil.hasRole(ROLE_SUPERADMIN)) {
             if (pathCompanyId == null) {
-                throw new BadRequestException("companyId is required");
+                throw new BadRequestException(CommonConstants.ERR_COMPANY_ID_REQUIRED);
             }
             companyRepository.findById(pathCompanyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
             return pathCompanyId;
         }
         Long callerCompanyId = SecurityUtil.getCurrentUserCompanyId();
         if (callerCompanyId == null) {
-            throw new UnauthorizedException("Caller is not bound to a company");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         if (pathCompanyId != null && !pathCompanyId.equals(callerCompanyId)) {
-            throw new UnauthorizedException("Cannot access another company's data");
+            throw new UnauthorizedException(CommonConstants.ERR_CANNOT_ACCESS_OTHER_COMPANY);
         }
         return callerCompanyId;
     }

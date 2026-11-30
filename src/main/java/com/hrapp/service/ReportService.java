@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.response.AdvanceReportResponse;
 import com.hrapp.dto.response.AdvanceResponse;
 import com.hrapp.dto.response.AttendanceReportResponse;
@@ -71,7 +73,7 @@ public class ReportService {
         requireMonthYear(month, year);
         Long companyId = requireCallerCompanyId();
         CompanySettings settings = companySettingsRepository.findByCompanyId(companyId)
-                .orElseThrow(() -> new BadRequestException("Company settings not configured"));
+                .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_COMPANY_SETTINGS_NOT_CONFIGURED));
 
         YearMonth ym = YearMonth.of(year, month);
         LocalDate monthStart = ym.atDay(1);
@@ -428,26 +430,26 @@ public class ReportService {
     private Long requireCallerCompanyId() {
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new UnauthorizedException("Caller is not bound to a company");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         return companyId;
     }
 
     private static void requireMonthYear(Integer month, Integer year) {
         if (month == null || year == null) {
-            throw new BadRequestException("month and year are required");
+            throw new BadRequestException(CommonConstants.ERR_MONTH_YEAR_REQUIRED);
         }
         if (month < 1 || month > 12) {
-            throw new BadRequestException("Month must be between 1 and 12");
+            throw new BadRequestException(CommonConstants.ERR_MONTH_RANGE);
         }
     }
 
     private static void validateReportListPage(int page, int size) {
         if (page < 0) {
-            throw new BadRequestException("Page index must not be less than zero");
+            throw new BadRequestException(CommonConstants.ERR_PAGE_INDEX_NEGATIVE);
         }
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new BadRequestException("Size must be between 1 and " + MAX_PAGE_SIZE);
+            throw new BadRequestException(CommonConstants.pageSizeOutOfRange(MAX_PAGE_SIZE));
         }
     }
 

@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.DepartmentRequest;
 import com.hrapp.dto.response.DepartmentResponse;
 import com.hrapp.entity.Company;
@@ -33,11 +35,11 @@ public class DepartmentService {
         Long companyId = requireCallerCompanyId();
 
         if (departmentRepository.existsByCompanyIdAndName(companyId, request.getName())) {
-            throw new ConflictException("Department with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_DEPT_NAME_EXISTS);
         }
 
         Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
 
         Department department = Department.builder()
                 .company(company)
@@ -62,11 +64,11 @@ public class DepartmentService {
         Long companyId = requireCallerCompanyId();
 
         Department department = departmentRepository.findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_DEPARTMENT_NOT_FOUND));
 
         if (!department.getName().equalsIgnoreCase(request.getName())
                 && departmentRepository.existsByCompanyIdAndName(companyId, request.getName())) {
-            throw new ConflictException("Department with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_DEPT_NAME_EXISTS);
         }
 
         department.setName(request.getName());
@@ -81,7 +83,7 @@ public class DepartmentService {
         Long companyId = requireCallerCompanyId();
 
         Department department = departmentRepository.findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_DEPARTMENT_NOT_FOUND));
 
         long inUse = userRepository.countByDepartmentId(id);
         if (inUse > 0) {
@@ -97,7 +99,7 @@ public class DepartmentService {
     private Long requireCallerCompanyId() {
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new BadRequestException("Caller is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         return companyId;
     }

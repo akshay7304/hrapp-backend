@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.DesignationRequest;
 import com.hrapp.dto.response.DesignationResponse;
 import com.hrapp.service.DesignationService;
@@ -36,14 +37,14 @@ public class DesignationController {
         DesignationResponse response = designationService.createDesignation(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response, "Designation created successfully"));
+                .body(ApiResponse.success(response, CommonConstants.MSG_DESIGNATION_CREATED));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','HR')")
     public ResponseEntity<ApiResponse<List<DesignationResponse>>> getAllDesignations() {
         List<DesignationResponse> designations = designationService.getAllDesignations();
-        return ResponseEntity.ok(ApiResponse.success(designations, "Designations retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(designations, CommonConstants.MSG_DESIGNATIONS_RETRIEVED));
     }
 
     @PutMapping("/{id}")
@@ -52,13 +53,13 @@ public class DesignationController {
             @PathVariable Long id,
             @Valid @RequestBody DesignationRequest request) {
         DesignationResponse response = designationService.updateDesignation(id, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Designation updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_DESIGNATION_UPDATED));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteDesignation(@PathVariable Long id) {
         designationService.deleteDesignation(id);
-        return ResponseEntity.ok(ApiResponse.success(null, "Designation deleted successfully"));
+        return ResponseEntity.ok(ApiResponse.success(null, CommonConstants.MSG_DESIGNATION_DELETED));
     }
 }

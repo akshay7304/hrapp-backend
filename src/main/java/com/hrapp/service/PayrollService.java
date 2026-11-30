@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.util.AppTime;
 
 import com.hrapp.dto.request.MarkPaidRequest;
@@ -102,7 +104,7 @@ public class PayrollService {
     public SalaryStructureResponse setSalaryStructure(SalaryStructureRequest request) {
         Long companyId = requireCallerCompanyId();
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureSameCompany(user, companyId);
         return saveStructure(user, request.getBasic(), request.getHra(), request.getAllowances(),
                 request.getPfDeduction(), request.getOtherDeductions(), request.getOvertimeRate(),
@@ -136,7 +138,7 @@ public class PayrollService {
             LocalDate effectiveFrom) {
         LocalDate maxFuture = AppTime.today().plusYears(1);
         if (effectiveFrom.isAfter(maxFuture)) {
-            throw new BadRequestException("Effective from cannot be more than 1 year in the future");
+            throw new BadRequestException(CommonConstants.ERR_EFFECTIVE_FROM_TOO_FAR);
         }
 
         SalaryStructure structure = SalaryStructure.builder()
@@ -159,7 +161,7 @@ public class PayrollService {
     public List<SalaryStructureResponse> getSalaryStructure(Long userId) {
         Long companyId = requireCallerCompanyId();
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureSameCompany(user, companyId);
         return salaryStructureRepository.findByUserIdOrderByEffectiveFromDesc(userId).stream()
                 .map(this::toStructureResponse)
@@ -176,16 +178,16 @@ public class PayrollService {
         Long creatorId = requireCallerUserId();
 
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureSameCompany(user, companyId);
 
         String normalizedType = normalizeAdjustmentType(request.getType());
         if (request.getAmount() == null || request.getAmount().signum() <= 0) {
-            throw new BadRequestException("Adjustment amount must be greater than zero");
+            throw new BadRequestException(CommonConstants.ERR_ADJUSTMENT_AMOUNT_POSITIVE);
         }
 
         User creator = userRepository.findById(creatorId)
-                .orElseThrow(() -> new ResourceNotFoundException("Creator user not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_CREATOR_USER_NOT_FOUND));
 
         SalaryAdjustment adjustment = SalaryAdjustment.builder()
                 .user(user)
@@ -208,12 +210,12 @@ public class PayrollService {
     public List<SalaryAdjustmentResponse> getAdjustments(Long userId, Integer month, Integer year) {
         Long companyId = requireCallerCompanyId();
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureSameCompany(user, companyId);
         boolean hasMonth = month != null;
         boolean hasYear = year != null;
         if (hasMonth != hasYear) {
-            throw new BadRequestException("Provide both month and year, or omit both");
+            throw new BadRequestException(CommonConstants.ERR_PROVIDE_BOTH_MONTH_YEAR);
         }
         if (hasMonth) {
             return salaryAdjustmentRepository.findByUserIdAndMonthAndYear(userId, month, year).stream()
@@ -229,7 +231,7 @@ public class PayrollService {
     public void deleteAdjustment(Long id) {
         Long companyId = requireCallerCompanyId();
         SalaryAdjustment adjustment = salaryAdjustmentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Adjustment not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_ADJUSTMENT_NOT_FOUND));
         ensureSameCompany(adjustment.getUser(), companyId);
 
         salaryPaymentRepository
@@ -237,7 +239,7 @@ public class PayrollService {
                         adjustment.getMonth(), adjustment.getYear())
                 .filter(p -> p.getStatus() == PaymentStatus.PAID)
                 .ifPresent(p -> {
-                    throw new BadRequestException("Cannot delete adjustment for paid payroll");
+                    throw new BadRequestException(CommonConstants.ERR_CANNOT_DELETE_ADJUSTMENT_PAID);
                 });
 
         salaryAdjustmentRepository.delete(adjustment);
@@ -256,13 +258,13 @@ public class PayrollService {
         int year = request.getYear();
 
         CompanySettings settings = companySettingsRepository.findByCompanyId(companyId)
-                .orElseThrow(() -> new BadRequestException("Company settings not configured"));
+                .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_COMPANY_SETTINGS_NOT_CONFIGURED));
 
         Integer workingDays = calculateWorkingDays(month, year, settings, companyId);
         LocalDate monthEnd = YearMonth.of(year, month).atEndOfMonth();
 
         User generator = userRepository.findById(generatorId)
-                .orElseThrow(() -> new ResourceNotFoundException("Generating user not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_GENERATING_USER_NOT_FOUND));
 
         List<User> payrollEmployees = userRepository
                 .findByCompanyIdAndStatus_NameNotIn(companyId, PAYROLL_EXCLUDED_STATUSES);
@@ -358,10 +360,10 @@ public class PayrollService {
             Integer month, Integer year, int page, int size) {
         validatePayrollListPage(page, size);
         if (month == null || year == null) {
-            throw new BadRequestException("month and year are required");
+            throw new BadRequestException(CommonConstants.ERR_MONTH_YEAR_REQUIRED);
         }
         if (month < 1 || month > 12) {
-            throw new BadRequestException("Month must be between 1 and 12");
+            throw new BadRequestException(CommonConstants.ERR_MONTH_RANGE);
         }
         Long companyId = requireCallerCompanyId();
         long offset = (long) page * size;
@@ -396,10 +398,10 @@ public class PayrollService {
 
     private static void validatePayrollListPage(int page, int size) {
         if (page < 0) {
-            throw new BadRequestException("Page must be zero or greater");
+            throw new BadRequestException(CommonConstants.ERR_PAGE_MUST_BE_ZERO_OR_GREATER);
         }
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new BadRequestException("Size must be between 1 and " + MAX_PAGE_SIZE);
+            throw new BadRequestException(CommonConstants.pageSizeOutOfRange(MAX_PAGE_SIZE));
         }
     }
 
@@ -407,11 +409,11 @@ public class PayrollService {
     public SalaryPaymentResponse getEmployeePayslip(Long employeeId, Integer month, Integer year) {
         Long companyId = requireCallerCompanyId();
         User user = userRepository.findById(employeeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureSameCompany(user, companyId);
         SalaryPayment payment = salaryPaymentRepository
                 .findByUserIdAndMonthAndYear(employeeId, month, year)
-                .orElseThrow(() -> new ResourceNotFoundException("Payslip not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_PAYSLIP_NOT_FOUND));
         List<SalaryAdjustmentResponse> adjustments = salaryAdjustmentRepository
                 .findByUserIdAndMonthAndYear(employeeId, month, year).stream()
                 .map(this::toAdjustmentResponse)
@@ -423,11 +425,11 @@ public class PayrollService {
     public SalaryPaymentResponse markAsPaid(Long id, MarkPaidRequest request) {
         Long companyId = requireCallerCompanyId();
         SalaryPayment payment = salaryPaymentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Payslip not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_PAYSLIP_NOT_FOUND));
         ensureSameCompany(payment.getUser(), companyId);
 
         if (payment.getStatus() == PaymentStatus.PAID) {
-            throw new BadRequestException("Already marked as paid");
+            throw new BadRequestException(CommonConstants.ERR_ALREADY_MARKED_PAID);
         }
         payment.setStatus(PaymentStatus.PAID);
         payment.setPaidOn(request.getPaidOn());
@@ -448,7 +450,7 @@ public class PayrollService {
         Long userId = requireCallerUserId();
         SalaryPayment payment = salaryPaymentRepository
                 .findByUserIdAndMonthAndYear(userId, month, year)
-                .orElseThrow(() -> new ResourceNotFoundException("Payslip not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_PAYSLIP_NOT_FOUND));
         List<SalaryAdjustmentResponse> adjustments = salaryAdjustmentRepository
                 .findByUserIdAndMonthAndYear(userId, month, year).stream()
                 .map(this::toAdjustmentResponse)
@@ -489,7 +491,7 @@ public class PayrollService {
         LocalDate monthEnd = ym.atEndOfMonth();
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         Long companyId = user.getCompany() != null ? user.getCompany().getId() : null;
         CompanySettings settings = companyId != null
                 ? companySettingsRepository.findByCompanyId(companyId).orElse(null)
@@ -692,11 +694,11 @@ public class PayrollService {
 
     private String normalizeAdjustmentType(String raw) {
         if (raw == null) {
-            throw new BadRequestException("Adjustment type is required");
+            throw new BadRequestException(CommonConstants.ERR_ADJUSTMENT_TYPE_REQUIRED);
         }
         String upper = raw.trim().toUpperCase(Locale.ROOT);
         if (!ADJ_TYPE_ADDITION.equals(upper) && !ADJ_TYPE_DEDUCTION.equals(upper)) {
-            throw new BadRequestException("Adjustment type must be ADDITION or DEDUCTION");
+            throw new BadRequestException(CommonConstants.ERR_ADJUSTMENT_TYPE_INVALID);
         }
         return upper;
     }
@@ -704,7 +706,7 @@ public class PayrollService {
     private Long requireCallerUserId() {
         Long userId = SecurityUtil.getCurrentUserId();
         if (userId == null) {
-            throw new UnauthorizedException("Not authenticated");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         return userId;
     }
@@ -712,7 +714,7 @@ public class PayrollService {
     private Long requireCallerCompanyId() {
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new BadRequestException("Caller is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         return companyId;
     }
@@ -722,7 +724,7 @@ public class PayrollService {
         if (!callerCompanyId.equals(userCompanyId)) {
             log.warn("Cross-company payroll access blocked — caller={} target={}",
                     callerCompanyId, userCompanyId);
-            throw new UnauthorizedException("Employee does not belong to your company");
+            throw new UnauthorizedException(CommonConstants.ERR_EMPLOYEE_NOT_IN_YOUR_COMPANY);
         }
     }
 

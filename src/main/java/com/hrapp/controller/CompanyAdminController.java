@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.AssignAdminRequest;
 import com.hrapp.dto.response.EmployeeResponse;
 import com.hrapp.service.CompanyAdminService;
@@ -39,7 +40,7 @@ public class CompanyAdminController {
     public ResponseEntity<ApiResponse<List<EmployeeResponse>>> listAdmins(
             @PathVariable("companyId") Long companyId) {
         List<EmployeeResponse> data = companyAdminService.listAdmins(companyId);
-        return ResponseEntity.ok(ApiResponse.success(data, "Company admins fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_COMPANY_ADMINS_FETCHED));
     }
 
     @PostMapping
@@ -48,7 +49,7 @@ public class CompanyAdminController {
             @Valid @RequestBody AssignAdminRequest request) {
         EmployeeResponse data = companyAdminService.assignAdmin(companyId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Admin assigned successfully"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_ADMIN_ASSIGNED));
     }
 
     @DeleteMapping("/{userId}")
@@ -56,6 +57,6 @@ public class CompanyAdminController {
             @PathVariable("companyId") Long companyId,
             @PathVariable("userId") Long userId) {
         EmployeeResponse data = companyAdminService.revokeAdmin(companyId, userId);
-        return ResponseEntity.ok(ApiResponse.success(data, "Admin revoked successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADMIN_REVOKED));
     }
 }

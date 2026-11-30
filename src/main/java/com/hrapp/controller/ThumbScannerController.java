@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.EsslLogRequest;
 import com.hrapp.dto.request.GenericLogRequest;
 import com.hrapp.dto.request.ZktecoLogRequest;
@@ -37,7 +38,7 @@ public class ThumbScannerController {
     private final ThumbScannerService thumbScannerService;
 
     // ============================================================
-    //  Device push endpoints — unauthenticated; permitted in SecurityConfig
+    //  Device push endpoints - unauthenticated; permitted in SecurityConfig
     //  and protected only by the per-company deviceSecret shared with HR
     // ============================================================
 
@@ -47,7 +48,7 @@ public class ThumbScannerController {
         ThumbLogResponse data = thumbScannerService.processZktecoLog(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Punch recorded"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_PUNCH_RECORDED));
     }
 
     @PostMapping("/essl")
@@ -56,7 +57,7 @@ public class ThumbScannerController {
         ThumbLogResponse data = thumbScannerService.processEsslLog(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Punch recorded"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_PUNCH_RECORDED));
     }
 
     @PostMapping("/generic")
@@ -65,7 +66,7 @@ public class ThumbScannerController {
         ThumbLogResponse data = thumbScannerService.processGenericLog(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Punch recorded"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_PUNCH_RECORDED));
     }
 
     // ============================================================
@@ -84,7 +85,7 @@ public class ThumbScannerController {
         Long effectiveCompanyId = resolveCompanyIdForProcessing(companyId);
         ThumbProcessResult result = thumbScannerService.processThumbLogs(effectiveCompanyId);
         return ResponseEntity.ok(
-                ApiResponse.success(result, "Thumb logs processed"));
+                ApiResponse.success(result, CommonConstants.MSG_THUMB_LOGS_PROCESSED));
     }
 
     @GetMapping("/pending")
@@ -93,7 +94,7 @@ public class ThumbScannerController {
             @RequestParam(required = false) Long companyId) {
         List<ThumbLogResponse> data = thumbScannerService.getPendingLogs(companyId);
         return ResponseEntity.ok(
-                ApiResponse.success(data, "Pending thumb logs fetched"));
+                ApiResponse.success(data, CommonConstants.MSG_PENDING_THUMB_LOGS_FETCHED));
     }
 
     /**

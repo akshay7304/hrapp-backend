@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.response.RoleResponse;
 import com.hrapp.service.RoleService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,6 +30,6 @@ public class RoleController {
     @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','HR')")
     public ResponseEntity<ApiResponse<List<RoleResponse>>> getAssignableRoles() {
         List<RoleResponse> roles = roleService.getAssignableRoles();
-        return ResponseEntity.ok(ApiResponse.success(roles, "Roles retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(roles, CommonConstants.MSG_ROLES_RETRIEVED));
     }
 }

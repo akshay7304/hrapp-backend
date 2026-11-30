@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.util.AppTime;
 
 import com.hrapp.dto.request.AssignShiftRequest;
@@ -68,18 +70,18 @@ public class ShiftAssignmentService {
         Long actorId = SecurityUtil.getCurrentUserId();
 
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureUserInCompany(user, effectiveCompanyId);
 
         Shift shift = shiftRepository.findByIdAndCompanyId(request.getShiftId(), effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Shift not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_SHIFT_NOT_FOUND));
         if (!Boolean.TRUE.equals(shift.getIsActive())) {
-            throw new BadRequestException("Cannot assign an inactive shift");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_ASSIGN_INACTIVE_SHIFT);
         }
 
         LocalDate effectiveFrom = request.getEffectiveFrom();
         if (clearThroughInclusive != null && clearThroughInclusive.isBefore(effectiveFrom)) {
-            throw new BadRequestException("clearThrough cannot be before effectiveFrom");
+            throw new BadRequestException(CommonConstants.ERR_CLEAR_THROUGH_BEFORE_EFFECTIVE);
         }
 
         int cleared = clearConflictingAssignments(
@@ -95,7 +97,7 @@ public class ShiftAssignmentService {
 
         if (assignment == null) {
             Company company = companyRepository.findById(effectiveCompanyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
             assignment = ShiftAssignment.builder()
                     .company(company)
                     .user(user)
@@ -135,7 +137,7 @@ public class ShiftAssignmentService {
     public List<ShiftAssignmentResponse> getAssignmentHistory(Long companyId, Long userId) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureUserInCompany(user, effectiveCompanyId);
         ensureCanViewUser(userId);
 
@@ -148,7 +150,7 @@ public class ShiftAssignmentService {
     public ResolvedShiftResponse resolveForUser(Long companyId, Long userId, LocalDate date) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         ensureUserInCompany(user, effectiveCompanyId);
         ensureCanViewUser(userId);
 
@@ -160,14 +162,14 @@ public class ShiftAssignmentService {
     public ResolvedShiftResponse resolveMine(LocalDate date) {
         Long userId = SecurityUtil.getCurrentUserId();
         if (userId == null) {
-            throw new UnauthorizedException("Not authenticated");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new BadRequestException("Caller is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_USER_NOT_FOUND));
         LocalDate onDate = date != null ? date : AppTime.today();
         return resolveInternal(user, companyId, onDate);
     }
@@ -179,9 +181,9 @@ public class ShiftAssignmentService {
     @Transactional(readOnly = true)
     public ResolvedShiftResponse resolveForSystem(Long companyId, Long userId, LocalDate date) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         if (user.getCompany() == null || !companyId.equals(user.getCompany().getId())) {
-            throw new UnauthorizedException("Employee does not belong to this company");
+            throw new UnauthorizedException(CommonConstants.ERR_EMPLOYEE_NOT_IN_COMPANY);
         }
         LocalDate onDate = date != null ? date : AppTime.today();
         return resolveInternal(user, companyId, onDate);
@@ -200,9 +202,9 @@ public class ShiftAssignmentService {
             return result;
         }
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_EMPLOYEE_NOT_FOUND));
         if (user.getCompany() == null || !companyId.equals(user.getCompany().getId())) {
-            throw new UnauthorizedException("Employee does not belong to this company");
+            throw new UnauthorizedException(CommonConstants.ERR_EMPLOYEE_NOT_IN_COMPANY);
         }
         List<ShiftAssignment> history = shiftAssignmentRepository.findHistoryByUserId(userId);
         Shift companyDefault = shiftRepository
@@ -316,31 +318,31 @@ public class ShiftAssignmentService {
         }
         Long me = SecurityUtil.getCurrentUserId();
         if (me == null || !me.equals(targetUserId)) {
-            throw new UnauthorizedException("You can only view your own shift");
+            throw new UnauthorizedException(CommonConstants.ERR_VIEW_OWN_SHIFT_ONLY);
         }
     }
 
     private void ensureUserInCompany(User user, Long companyId) {
         if (user.getCompany() == null || !companyId.equals(user.getCompany().getId())) {
-            throw new UnauthorizedException("Employee does not belong to this company");
+            throw new UnauthorizedException(CommonConstants.ERR_EMPLOYEE_NOT_IN_COMPANY);
         }
     }
 
     private Long resolveCompanyId(Long pathCompanyId) {
         if (SecurityUtil.hasRole(ROLE_SUPERADMIN)) {
             if (pathCompanyId == null) {
-                throw new BadRequestException("companyId is required");
+                throw new BadRequestException(CommonConstants.ERR_COMPANY_ID_REQUIRED);
             }
             companyRepository.findById(pathCompanyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
             return pathCompanyId;
         }
         Long callerCompanyId = SecurityUtil.getCurrentUserCompanyId();
         if (callerCompanyId == null) {
-            throw new UnauthorizedException("Caller is not bound to a company");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         if (pathCompanyId != null && !pathCompanyId.equals(callerCompanyId)) {
-            throw new UnauthorizedException("Cannot access another company's data");
+            throw new UnauthorizedException(CommonConstants.ERR_CANNOT_ACCESS_OTHER_COMPANY);
         }
         return callerCompanyId;
     }

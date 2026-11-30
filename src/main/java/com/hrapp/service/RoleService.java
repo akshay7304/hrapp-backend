@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.response.RoleResponse;
 import com.hrapp.entity.Role;
 import com.hrapp.exception.BadRequestException;
@@ -54,14 +56,14 @@ public class RoleService {
 
     public void ensureAssignable(Role role) {
         if (role == null || role.getName() == null) {
-            throw new BadRequestException("Role is required");
+            throw new BadRequestException(CommonConstants.ERR_ROLE_REQUIRED);
         }
         List<String> allowed = namesForCaller();
         if (allowed.contains(role.getName())) {
             return;
         }
         if (ROLE_SUPERADMIN.equals(role.getName())) {
-            throw new BadRequestException("Cannot assign SUPERADMIN");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_ASSIGN_SUPERADMIN);
         }
         throw new BadRequestException(
                 "Cannot assign " + role.getName() + ". Allowed roles: " + String.join(", ", allowed));
@@ -74,7 +76,7 @@ public class RoleService {
         if (SecurityUtil.hasRole(ROLE_HR)) {
             return HR_ASSIGNABLE;
         }
-        throw new UnauthorizedException("Not allowed to assign roles");
+        throw new UnauthorizedException(CommonConstants.ERR_NOT_ALLOWED_ASSIGN_ROLES);
     }
 
     private RoleResponse toResponse(Role role) {

@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.ActionAdvanceRequest;
 import com.hrapp.dto.request.AdvanceRequest;
 import com.hrapp.dto.response.AdvanceResponse;
@@ -39,22 +40,22 @@ public class AdvanceController {
             @Valid @RequestBody AdvanceRequest request) {
         AdvanceResponse data = advanceService.requestAdvance(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Advance requested successfully"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_ADVANCE_REQUESTED));
     }
 
-    /** Personal advances newest-first — ADMIN/HR/EMPLOYEE (web "my advances"). */
+    /** Personal advances newest-first - ADMIN/HR/EMPLOYEE (web "my advances"). */
     @GetMapping("/my")
     @PreAuthorize("hasAnyRole('ADMIN','HR','EMPLOYEE')")
     public ResponseEntity<ApiResponse<List<AdvanceResponse>>> getMyAdvances() {
         List<AdvanceResponse> data = advanceService.getMyAdvances();
-        return ResponseEntity.ok(ApiResponse.success(data, "Advances fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADVANCES_FETCHED));
     }
 
     @DeleteMapping("/{id}/cancel")
     @PreAuthorize("hasAnyRole('ADMIN','HR','EMPLOYEE')")
     public ResponseEntity<ApiResponse<AdvanceResponse>> cancelAdvance(@PathVariable("id") Long id) {
         AdvanceResponse data = advanceService.cancelAdvance(id);
-        return ResponseEntity.ok(ApiResponse.success(data, "Advance cancelled successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADVANCE_CANCELLED));
     }
 
     @GetMapping("/pending")
@@ -63,7 +64,7 @@ public class AdvanceController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<AdvanceResponse> data = advanceService.getPendingAdvances(page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Pending advances fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_PENDING_ADVANCES_FETCHED));
     }
 
     @GetMapping("/company")
@@ -75,7 +76,7 @@ public class AdvanceController {
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<AdvanceResponse> data =
                 advanceService.getCompanyAdvances(status, employeeId, page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Advances fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADVANCES_FETCHED));
     }
 
     @PutMapping("/{id}/action")
@@ -84,6 +85,6 @@ public class AdvanceController {
             @PathVariable("id") Long id,
             @Valid @RequestBody ActionAdvanceRequest request) {
         AdvanceResponse data = advanceService.actionAdvance(id, request);
-        return ResponseEntity.ok(ApiResponse.success(data, "Advance action recorded successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADVANCE_ACTION_RECORDED));
     }
 }

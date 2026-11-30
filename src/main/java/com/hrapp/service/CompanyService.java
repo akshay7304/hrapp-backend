@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.CreateCompanyRequest;
 import com.hrapp.dto.request.UpdateCompanyRequest;
 import com.hrapp.dto.request.UpdateCompanyStatusRequest;
@@ -107,8 +109,8 @@ public class CompanyService {
     public CompanyDetailResponse createCompany(CreateCompanyRequest request) {
         if (userRepository.existsByMobile(request.getAdminMobile())) {
             throw new ConflictException(
-                    "Mobile number is already registered",
-                    Map.of("adminMobile", "Mobile number is already registered"));
+                    CommonConstants.MSG_MOBILE_ALREADY_REGISTERED,
+                    Map.of("adminMobile", CommonConstants.MSG_MOBILE_ALREADY_REGISTERED));
         }
 
         String deviceBrand = resolveDeviceBrand(request.getDeviceBrand());
@@ -116,8 +118,8 @@ public class CompanyService {
         if (deviceSerial != null) {
             companySettingsRepository.findByDeviceSerial(deviceSerial).ifPresent(other -> {
                 throw new ConflictException(
-                        "Device serial already registered to another company",
-                        Map.of("deviceSerial", "Already in use"));
+                        CommonConstants.ERR_DEVICE_SERIAL_IN_USE,
+                        Map.of("deviceSerial", CommonConstants.ERR_FIELD_DEVICE_SERIAL_IN_USE));
             });
         }
 
@@ -135,7 +137,7 @@ public class CompanyService {
         if (hrDepartment == null || managerDesignation == null) {
             // Defensive — DEFAULT_DEPARTMENTS / DEFAULT_DESIGNATIONS guarantee these,
             // but bail loudly if someone re-orders the constants.
-            throw new BadRequestException("Default HR department / Manager designation missing");
+            throw new BadRequestException(CommonConstants.ERR_DEFAULT_HR_DEPT_MISSING);
         }
 
         UserStatus activeStatus = userStatusRepository.findByName(STATUS_ACTIVE)
@@ -190,17 +192,17 @@ public class CompanyService {
 
     private static void validateCompanyListPage(int page, int size) {
         if (page < 0) {
-            throw new BadRequestException("Page index must not be less than zero");
+            throw new BadRequestException(CommonConstants.ERR_PAGE_INDEX_NEGATIVE);
         }
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new BadRequestException("Size must be between 1 and " + MAX_PAGE_SIZE);
+            throw new BadRequestException(CommonConstants.pageSizeOutOfRange(MAX_PAGE_SIZE));
         }
     }
 
     @Transactional(readOnly = true)
     public CompanyDetailResponse getCompanyById(Long id) {
         Company company = companyRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
 
         SeededDefaults seeded = new SeededDefaults();
         seeded.departments = departmentRepository.findByCompanyId(id);
@@ -222,7 +224,7 @@ public class CompanyService {
     @Transactional
     public CompanyResponse updateCompany(Long id, UpdateCompanyRequest request) {
         Company company = companyRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
         company.setName(request.getName());
         company.setAddress(request.getAddress());
         company.setLogoUrl(request.getLogoUrl());
@@ -234,7 +236,7 @@ public class CompanyService {
     @Transactional
     public CompanyResponse updateCompanyStatus(Long id, UpdateCompanyStatusRequest request) {
         Company company = companyRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
         boolean deactivating = Boolean.FALSE.equals(request.getIsActive())
                 && !Boolean.FALSE.equals(company.getIsActive());
         company.setIsActive(request.getIsActive());

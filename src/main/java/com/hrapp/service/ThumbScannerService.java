@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.EsslLogRequest;
 import com.hrapp.dto.request.GenericLogRequest;
 import com.hrapp.dto.request.ZktecoLogRequest;
@@ -292,12 +294,12 @@ public class ThumbScannerService {
                     ? requestedCompanyId
                     : SecurityUtil.getCurrentUserCompanyId();
             if (effectiveCompanyId == null) {
-                throw new BadRequestException("companyId is required for SUPERADMIN callers");
+                throw new BadRequestException(CommonConstants.ERR_COMPANY_ID_REQUIRED_SA_CALLERS);
             }
         } else {
             Long callerCompanyId = SecurityUtil.getCurrentUserCompanyId();
             if (callerCompanyId == null) {
-                throw new UnauthorizedException("Caller is not bound to a company");
+                throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
             }
             effectiveCompanyId = callerCompanyId;
         }
@@ -320,18 +322,18 @@ public class ThumbScannerService {
      */
     private CompanySettings findCompanyByDeviceSerial(String deviceSerial, String deviceSecret) {
         if (deviceSerial == null || deviceSerial.isBlank()) {
-            throw new BadRequestException("Unknown device");
+            throw new BadRequestException(CommonConstants.ERR_UNKNOWN_DEVICE);
         }
         if (deviceSecret == null || deviceSecret.isBlank()) {
-            throw new BadRequestException("Invalid device secret");
+            throw new BadRequestException(CommonConstants.ERR_INVALID_DEVICE_SECRET);
         }
 
         CompanySettings settings = companySettingsRepository.findByDeviceSerial(deviceSerial.trim())
-                .orElseThrow(() -> new BadRequestException("Unknown device"));
+                .orElseThrow(() -> new BadRequestException(CommonConstants.ERR_UNKNOWN_DEVICE));
 
         if (settings.getDeviceSecret() == null
                 || !settings.getDeviceSecret().equals(deviceSecret)) {
-            throw new BadRequestException("Invalid device secret");
+            throw new BadRequestException(CommonConstants.ERR_INVALID_DEVICE_SECRET);
         }
         return settings;
     }
@@ -367,7 +369,7 @@ public class ThumbScannerService {
      */
     private LocalDateTime parseDateTime(String dateTimeStr) {
         if (dateTimeStr == null || dateTimeStr.isBlank()) {
-            throw new BadRequestException("Invalid date format");
+            throw new BadRequestException(CommonConstants.ERR_INVALID_DATE_FORMAT);
         }
         for (DateTimeFormatter fmt : List.of(ISO_MILLIS_FORMAT, ISO_FORMAT, ZKTECO_FORMAT)) {
             try {
@@ -376,7 +378,7 @@ public class ThumbScannerService {
                 // try next format
             }
         }
-        throw new BadRequestException("Invalid date format");
+        throw new BadRequestException(CommonConstants.ERR_INVALID_DATE_FORMAT);
     }
 
     private ThumbLogResponse saveAndRespond(Company company, String deviceEmpId,

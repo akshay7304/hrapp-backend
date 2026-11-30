@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,7 +13,7 @@ import java.util.Map;
 
 /**
  * Lightweight public probe used by uptime / keep-warm pingers.
- * No DB access — must stay cheap so cold-start wake-ups are fast.
+ * No DB access - must stay cheap so cold-start wake-ups are fast.
  */
 @RestController
 @RequestMapping("/health")
@@ -26,6 +27,6 @@ public class HealthController {
                         "status", "UP",
                         "timestamp", Instant.now().toString()
                 ),
-                "OK"));
+                CommonConstants.MSG_HEALTH_OK));
     }
 }

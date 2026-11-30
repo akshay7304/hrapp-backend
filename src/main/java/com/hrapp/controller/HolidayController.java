@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.BulkHolidayRequest;
 import com.hrapp.dto.request.HolidayRequest;
 import com.hrapp.dto.request.ImportHolidayPresetsRequest;
@@ -42,7 +43,7 @@ public class HolidayController {
         HolidayResponse response = holidayService.createHoliday(companyId, request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response, "Holiday created successfully"));
+                .body(ApiResponse.success(response, CommonConstants.MSG_HOLIDAY_CREATED));
     }
 
     /**
@@ -56,7 +57,7 @@ public class HolidayController {
             @PathVariable Long companyId,
             @RequestParam(required = false) Integer year) {
         List<HolidayPresetResponse> presets = holidayService.getPresets(companyId, year);
-        return ResponseEntity.ok(ApiResponse.success(presets, "Holiday presets retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(presets, CommonConstants.MSG_HOLIDAY_PRESETS_RETRIEVED));
     }
 
     /**
@@ -89,7 +90,7 @@ public class HolidayController {
     public ResponseEntity<ApiResponse<List<HolidayResponse>>> getHolidays(
             @PathVariable Long companyId) {
         List<HolidayResponse> holidays = holidayService.getHolidays(companyId);
-        return ResponseEntity.ok(ApiResponse.success(holidays, "Holidays retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(holidays, CommonConstants.MSG_HOLIDAYS_RETRIEVED));
     }
 
     @PutMapping("/company/{companyId}/{id}")
@@ -99,7 +100,7 @@ public class HolidayController {
             @PathVariable Long id,
             @Valid @RequestBody HolidayRequest request) {
         HolidayResponse response = holidayService.updateHoliday(companyId, id, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Holiday updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_HOLIDAY_UPDATED));
     }
 
     @DeleteMapping("/company/{companyId}/{id}")
@@ -108,6 +109,6 @@ public class HolidayController {
             @PathVariable Long companyId,
             @PathVariable Long id) {
         holidayService.deleteHoliday(companyId, id);
-        return ResponseEntity.ok(ApiResponse.success(null, "Holiday deleted successfully"));
+        return ResponseEntity.ok(ApiResponse.success(null, CommonConstants.MSG_HOLIDAY_DELETED));
     }
 }

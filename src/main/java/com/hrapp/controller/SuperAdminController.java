@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.CreateCompanyRequest;
 import com.hrapp.dto.request.UpdateCompanyRequest;
 import com.hrapp.dto.request.UpdateCompanyStatusRequest;
@@ -43,7 +44,7 @@ public class SuperAdminController {
             @Valid @RequestBody CreateCompanyRequest request) {
         CompanyDetailResponse data = superAdminService.createCompany(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Company created successfully"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_COMPANY_CREATED));
     }
 
     @GetMapping("/companies")
@@ -52,7 +53,7 @@ public class SuperAdminController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<CompanyResponse> data = superAdminService.getAllCompanies(page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Companies fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_COMPANIES_FETCHED));
     }
 
     @GetMapping("/companies/{id}")
@@ -60,7 +61,7 @@ public class SuperAdminController {
     public ResponseEntity<ApiResponse<CompanyDetailResponse>> getCompanyById(
             @PathVariable("id") Long id) {
         CompanyDetailResponse data = superAdminService.getCompanyById(id);
-        return ResponseEntity.ok(ApiResponse.success(data, "Company fetched successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_COMPANY_FETCHED));
     }
 
     @PutMapping("/companies/{id}")
@@ -69,7 +70,7 @@ public class SuperAdminController {
             @PathVariable("id") Long id,
             @Valid @RequestBody UpdateCompanyRequest request) {
         CompanyResponse data = superAdminService.updateCompany(id, request);
-        return ResponseEntity.ok(ApiResponse.success(data, "Company updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_COMPANY_UPDATED));
     }
 
     @PutMapping("/companies/{id}/status")
@@ -78,6 +79,6 @@ public class SuperAdminController {
             @PathVariable("id") Long id,
             @Valid @RequestBody UpdateCompanyStatusRequest request) {
         CompanyResponse data = superAdminService.updateCompanyStatus(id, request);
-        return ResponseEntity.ok(ApiResponse.success(data, "Company status updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_COMPANY_STATUS_UPDATED));
     }
 }

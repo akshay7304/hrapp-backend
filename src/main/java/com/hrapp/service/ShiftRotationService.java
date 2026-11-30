@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.util.AppTime;
 
 import com.hrapp.dto.request.AssignShiftRequest;
@@ -82,11 +84,11 @@ public class ShiftRotationService {
         List<Shift> steps = loadActiveShifts(cid, request.getShiftIds());
 
         if (rotationRepository.existsByCompanyIdAndNameIgnoreCase(cid, name)) {
-            throw new ConflictException("Rotation with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_ROTATION_NAME_EXISTS);
         }
 
         Company company = companyRepository.findById(cid)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
 
         ShiftRotation rotation = rotationRepository.save(ShiftRotation.builder()
                 .company(company)
@@ -125,7 +127,7 @@ public class ShiftRotationService {
         List<Shift> steps = loadActiveShifts(cid, request.getShiftIds());
 
         if (rotationRepository.existsByCompanyIdAndNameIgnoreCaseAndIdNot(cid, name, rotationId)) {
-            throw new ConflictException("Rotation with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_ROTATION_NAME_EXISTS);
         }
 
         rotation.setName(name);
@@ -165,10 +167,10 @@ public class ShiftRotationService {
 
         for (Long userId : distinctIds(request.getUserIds())) {
             User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + userId));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.employeeNotFoundWithId(userId)));
             if (user.getCompany() == null || !cid.equals(user.getCompany().getId())) {
                 throw new BadRequestException(
-                        formatEmployeeLabel(user) + " does not belong to this company");
+                        CommonConstants.employeeLabelNotInCompany(formatEmployeeLabel(user)));
             }
 
             var existingOpt = memberRepository.findByUserId(userId);
@@ -183,10 +185,8 @@ public class ShiftRotationService {
                     memberRepository.deleteMemberById(existing.getId());
                 } else {
                     throw new ConflictException(
-                            formatEmployeeLabel(user)
-                                    + " is already on rotation '"
-                                    + other.getName()
-                                    + "'");
+                            CommonConstants.employeeAlreadyOnRotation(
+                                    formatEmployeeLabel(user), other.getName()));
                 }
             }
 
@@ -203,7 +203,7 @@ public class ShiftRotationService {
     public void removeMember(Long companyId, Long rotationId, Long userId) {
         requireRotation(companyId, rotationId);
         if (memberRepository.findByRotationIdAndUserId(rotationId, userId).isEmpty()) {
-            throw new ResourceNotFoundException("Member not found on this rotation");
+            throw new ResourceNotFoundException(CommonConstants.ERR_MEMBER_NOT_ON_ROTATION);
         }
         memberRepository.deleteByRotationIdAndUserId(rotationId, userId);
         log.info("Removed user={} from rotation={}", userId, rotationId);
@@ -234,12 +234,12 @@ public class ShiftRotationService {
 
         List<ShiftRotationStep> steps = stepRepository.findByRotationIdOrderByStepOrderAsc(rotationId);
         if (steps.size() < 2) {
-            throw new BadRequestException("Rotation needs at least 2 shifts in the cycle");
+            throw new BadRequestException(CommonConstants.ERR_ROTATION_NEEDS_TWO_SHIFTS);
         }
 
         List<ShiftRotationMember> members = memberRepository.findByRotationIdOrderByJoinedAtAsc(rotationId);
         if (members.isEmpty()) {
-            throw new BadRequestException("Add members before generating a draft");
+            throw new BadRequestException(CommonConstants.ERR_ADD_MEMBERS_BEFORE_DRAFT);
         }
 
         ShiftRotationDraft draft = draftRepository.save(ShiftRotationDraft.builder()
@@ -279,7 +279,7 @@ public class ShiftRotationService {
         requireRotation(companyId, rotationId);
         ShiftRotationDraft open = draftRepository
                 .findByRotationIdAndStatus(rotationId, RotationDraftStatus.DRAFT)
-                .orElseThrow(() -> new ResourceNotFoundException("No open draft for this rotation"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_NO_OPEN_DRAFT));
         deleteDraftFully(open.getId());
         log.info("Deleted open draft id={} for rotation={}", open.getId(), rotationId);
     }
@@ -289,7 +289,7 @@ public class ShiftRotationService {
         requireRotation(companyId, rotationId);
         ShiftRotationDraft draft = draftRepository
                 .findByRotationIdAndStatus(rotationId, RotationDraftStatus.DRAFT)
-                .orElseThrow(() -> new ResourceNotFoundException("No open draft for this rotation"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_NO_OPEN_DRAFT));
         return toDraftResponse(draft);
     }
 
@@ -299,16 +299,16 @@ public class ShiftRotationService {
         ShiftRotation rotation = requireRotation(companyId, rotationId);
         ShiftRotationDraft draft = draftRepository
                 .findByRotationIdAndStatus(rotationId, RotationDraftStatus.DRAFT)
-                .orElseThrow(() -> new ResourceNotFoundException("No open draft for this rotation"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_NO_OPEN_DRAFT));
 
         ShiftRotationDraftRow row = draftRowRepository.findByDraftIdAndUserId(draft.getId(), userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Draft row not found for employee"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_DRAFT_ROW_NOT_FOUND));
 
         Shift proposed = shiftRepository
                 .findByIdAndCompanyId(request.getProposedShiftId(), rotation.getCompany().getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Shift not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_SHIFT_NOT_FOUND));
         if (!Boolean.TRUE.equals(proposed.getIsActive())) {
-            throw new BadRequestException("Cannot propose an inactive shift");
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_PROPOSE_INACTIVE_SHIFT);
         }
 
         row.setProposedShift(proposed);
@@ -324,18 +324,18 @@ public class ShiftRotationService {
         requireRotation(companyId, rotationId);
         ShiftRotationDraft draft = draftRepository
                 .findByRotationIdAndStatus(rotationId, RotationDraftStatus.DRAFT)
-                .orElseThrow(() -> new ResourceNotFoundException("No open draft for this rotation"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_NO_OPEN_DRAFT));
 
         LocalDate effectiveFrom = request.getEffectiveFrom();
         LocalDate periodEnd = draft.getPeriodEnd();
         if (periodEnd != null && periodEnd.isBefore(effectiveFrom)) {
             throw new BadRequestException(
-                    "effectiveFrom cannot be after the draft period end (" + periodEnd + ")");
+                    CommonConstants.effectiveFromAfterPeriodEnd(periodEnd));
         }
 
         List<ShiftRotationDraftRow> rows = draftRowRepository.findByDraftIdOrderByUser_FullNameAsc(draft.getId());
         if (rows.isEmpty()) {
-            throw new BadRequestException("Draft has no rows to confirm");
+            throw new BadRequestException(CommonConstants.ERR_DRAFT_HAS_NO_ROWS);
         }
 
         // Cover = [effectiveFrom, periodEnd]: clear only overlapping later assigns
@@ -407,14 +407,14 @@ public class ShiftRotationService {
     private List<Shift> loadActiveShifts(Long companyId, List<Long> shiftIds) {
         List<Long> ids = distinctIds(shiftIds);
         if (ids.size() < 2) {
-            throw new BadRequestException("Rotation cycle requires at least 2 shifts");
+            throw new BadRequestException(CommonConstants.ERR_ROTATION_CYCLE_TWO_SHIFTS);
         }
         List<Shift> shifts = new ArrayList<>();
         for (Long shiftId : ids) {
             Shift shift = shiftRepository.findByIdAndCompanyId(shiftId, companyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Shift not found: " + shiftId));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.shiftNotFoundWithId(shiftId)));
             if (!Boolean.TRUE.equals(shift.getIsActive())) {
-                throw new BadRequestException("Shift " + shiftId + " is inactive");
+                throw new BadRequestException(CommonConstants.shiftInactiveWithId(shiftId));
             }
             shifts.add(shift);
         }
@@ -433,10 +433,10 @@ public class ShiftRotationService {
 
     private void validatePeriod(RotationPeriodUnit unit, Integer length) {
         if (unit == null) {
-            throw new BadRequestException("periodUnit is required");
+            throw new BadRequestException(CommonConstants.ERR_PERIOD_UNIT_REQUIRED);
         }
         if (length == null || length < 1) {
-            throw new BadRequestException("periodLength must be >= 1");
+            throw new BadRequestException(CommonConstants.ERR_PERIOD_LENGTH_MIN);
         }
     }
 
@@ -456,7 +456,7 @@ public class ShiftRotationService {
     private ShiftRotation requireRotation(Long companyId, Long rotationId) {
         Long cid = resolveCompanyId(companyId);
         return rotationRepository.findByIdAndCompanyId(rotationId, cid)
-                .orElseThrow(() -> new ResourceNotFoundException("Rotation not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_ROTATION_NOT_FOUND));
     }
 
     private void deleteOpenDraftIfPresent(Long rotationId) {
@@ -487,18 +487,18 @@ public class ShiftRotationService {
     private Long resolveCompanyId(Long pathCompanyId) {
         if (SecurityUtil.hasRole(ROLE_SUPERADMIN)) {
             if (pathCompanyId == null) {
-                throw new BadRequestException("companyId is required");
+                throw new BadRequestException(CommonConstants.ERR_COMPANY_ID_REQUIRED);
             }
             companyRepository.findById(pathCompanyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
             return pathCompanyId;
         }
         Long callerCompanyId = SecurityUtil.getCurrentUserCompanyId();
         if (callerCompanyId == null) {
-            throw new UnauthorizedException("Caller is not bound to a company");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         if (pathCompanyId != null && !pathCompanyId.equals(callerCompanyId)) {
-            throw new UnauthorizedException("Cannot access another company's data");
+            throw new UnauthorizedException(CommonConstants.ERR_CANNOT_ACCESS_OTHER_COMPANY);
         }
         return callerCompanyId;
     }

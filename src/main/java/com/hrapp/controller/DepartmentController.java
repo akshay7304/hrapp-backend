@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.DepartmentRequest;
 import com.hrapp.dto.response.DepartmentResponse;
 import com.hrapp.service.DepartmentService;
@@ -36,14 +37,14 @@ public class DepartmentController {
         DepartmentResponse response = departmentService.createDepartment(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response, "Department created successfully"));
+                .body(ApiResponse.success(response, CommonConstants.MSG_DEPARTMENT_CREATED));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','HR')")
     public ResponseEntity<ApiResponse<List<DepartmentResponse>>> getAllDepartments() {
         List<DepartmentResponse> departments = departmentService.getAllDepartments();
-        return ResponseEntity.ok(ApiResponse.success(departments, "Departments retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(departments, CommonConstants.MSG_DEPARTMENTS_RETRIEVED));
     }
 
     @PutMapping("/{id}")
@@ -52,13 +53,13 @@ public class DepartmentController {
             @PathVariable Long id,
             @Valid @RequestBody DepartmentRequest request) {
         DepartmentResponse response = departmentService.updateDepartment(id, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Department updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_DEPARTMENT_UPDATED));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteDepartment(@PathVariable Long id) {
         departmentService.deleteDepartment(id);
-        return ResponseEntity.ok(ApiResponse.success(null, "Department deleted successfully"));
+        return ResponseEntity.ok(ApiResponse.success(null, CommonConstants.MSG_DEPARTMENT_DELETED));
     }
 }

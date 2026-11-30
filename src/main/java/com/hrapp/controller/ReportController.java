@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.response.AdvanceReportResponse;
 import com.hrapp.dto.response.AttendanceReportResponse;
 import com.hrapp.dto.response.LeaveReportResponse;
@@ -33,7 +34,7 @@ public class ReportController {
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<AttendanceReportResponse> data =
                 reportService.getMonthlyAttendanceReport(month, year, page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Attendance report generated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ATTENDANCE_REPORT_GENERATED));
     }
 
     @GetMapping("/salary")
@@ -44,7 +45,7 @@ public class ReportController {
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<SalaryReportResponse> data =
                 reportService.getMonthlySalaryReport(month, year, page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Salary report generated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_SALARY_REPORT_GENERATED));
     }
 
     @GetMapping("/leave")
@@ -55,7 +56,7 @@ public class ReportController {
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<LeaveReportResponse> data =
                 reportService.getLeaveReport(month, year, page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Leave report generated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_LEAVE_REPORT_GENERATED));
     }
 
     @GetMapping("/advances")
@@ -63,6 +64,6 @@ public class ReportController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<AdvanceReportResponse> data = reportService.getAdvanceReport(page, size);
-        return ResponseEntity.ok(ApiResponse.success(data, "Advance report generated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADVANCE_REPORT_GENERATED));
     }
 }

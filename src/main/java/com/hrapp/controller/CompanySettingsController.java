@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.CompanySettingsRequest;
 import com.hrapp.dto.response.CompanySettingsResponse;
 import com.hrapp.service.CompanySettingsService;
@@ -29,7 +30,7 @@ public class CompanySettingsController {
     public ResponseEntity<ApiResponse<CompanySettingsResponse>> getSettings(
             @PathVariable Long companyId) {
         CompanySettingsResponse response = companySettingsService.getSettings(companyId);
-        return ResponseEntity.ok(ApiResponse.success(response, "Company settings retrieved successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_COMPANY_SETTINGS_RETRIEVED));
     }
 
     @PutMapping("/company/{companyId}")
@@ -38,6 +39,6 @@ public class CompanySettingsController {
             @PathVariable Long companyId,
             @Valid @RequestBody CompanySettingsRequest request) {
         CompanySettingsResponse response = companySettingsService.updateSettings(companyId, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Company settings updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_COMPANY_SETTINGS_UPDATED));
     }
 }

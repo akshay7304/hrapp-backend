@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.util.AppTime;
 
 import com.hrapp.dto.request.BulkHolidayRequest;
@@ -52,11 +54,11 @@ public class HolidayService {
         Long effectiveCompanyId = resolveCompanyId(companyId);
 
         if (holidayRepository.existsByCompanyIdAndHolidayDate(effectiveCompanyId, request.getHolidayDate())) {
-            throw new ConflictException("A holiday already exists on this date");
+            throw new ConflictException(CommonConstants.ERR_HOLIDAY_DATE_EXISTS);
         }
 
         Company company = companyRepository.findById(effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
 
         Holiday holiday = Holiday.builder()
                 .company(company)
@@ -150,11 +152,11 @@ public class HolidayService {
         Long effectiveCompanyId = resolveCompanyId(companyId);
 
         Holiday holiday = holidayRepository.findByIdAndCompanyId(id, effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Holiday not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_HOLIDAY_NOT_FOUND));
 
         if (!holiday.getHolidayDate().equals(request.getHolidayDate())
                 && holidayRepository.existsByCompanyIdAndHolidayDate(effectiveCompanyId, request.getHolidayDate())) {
-            throw new ConflictException("A holiday already exists on this date");
+            throw new ConflictException(CommonConstants.ERR_HOLIDAY_DATE_EXISTS);
         }
 
         holiday.setName(request.getName());
@@ -170,7 +172,7 @@ public class HolidayService {
         Long effectiveCompanyId = resolveCompanyId(companyId);
 
         Holiday holiday = holidayRepository.findByIdAndCompanyId(id, effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Holiday not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_HOLIDAY_NOT_FOUND));
         holidayRepository.delete(holiday);
         log.info("Deleted holiday id={}", id);
     }
@@ -182,18 +184,18 @@ public class HolidayService {
     private Long resolveCompanyId(Long pathCompanyId) {
         if (SecurityUtil.hasRole(ROLE_SUPERADMIN)) {
             if (pathCompanyId == null) {
-                throw new BadRequestException("companyId is required");
+                throw new BadRequestException(CommonConstants.ERR_COMPANY_ID_REQUIRED);
             }
             companyRepository.findById(pathCompanyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
             return pathCompanyId;
         }
         Long callerCompanyId = SecurityUtil.getCurrentUserCompanyId();
         if (callerCompanyId == null) {
-            throw new UnauthorizedException("Caller is not bound to a company");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         if (pathCompanyId != null && !pathCompanyId.equals(callerCompanyId)) {
-            throw new UnauthorizedException("Cannot access another company's data");
+            throw new UnauthorizedException(CommonConstants.ERR_CANNOT_ACCESS_OTHER_COMPANY);
         }
         return callerCompanyId;
     }
@@ -201,7 +203,7 @@ public class HolidayService {
     private BulkHolidayImportResponse saveAll(Long companyId, List<HolidayDraft> drafts) {
         Long effectiveCompanyId = resolveCompanyId(companyId);
         Company company = companyRepository.findById(effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
 
         Set<LocalDate> taken = new HashSet<>();
         for (Holiday holiday : holidayRepository.findByCompanyId(effectiveCompanyId)) {
@@ -240,7 +242,7 @@ public class HolidayService {
             if (!taken.add(draft.holidayDate)) {
                 alreadyExists++;
                 results.add(result(name, draft.holidayDate, BulkHolidayStatus.ALREADY_EXISTS, null,
-                        "A holiday already exists on this date"));
+                        CommonConstants.ERR_HOLIDAY_DATE_EXISTS));
                 continue;
             }
 

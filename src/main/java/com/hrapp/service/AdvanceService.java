@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.util.AppTime;
 
 import com.hrapp.dto.request.ActionAdvanceRequest;
@@ -47,13 +49,13 @@ public class AdvanceService {
         Long userId = requireCallerUserId();
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_USER_NOT_FOUND));
 
         boolean hasPending = !advanceRepository
                 .findByUserIdAndStatus(userId, AdvanceStatus.PENDING)
                 .isEmpty();
         if (hasPending) {
-            throw new ConflictException("You already have a pending advance request");
+            throw new ConflictException(CommonConstants.ERR_PENDING_ADVANCE_EXISTS);
         }
 
         Advance advance = Advance.builder()
@@ -81,13 +83,13 @@ public class AdvanceService {
     public AdvanceResponse cancelAdvance(Long id) {
         Long userId = requireCallerUserId();
         Advance advance = advanceRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Advance not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_ADVANCE_NOT_FOUND));
         if (!advance.getUser().getId().equals(userId)) {
             log.warn("Advance cancel blocked — caller={} target user={}", userId, advance.getUser().getId());
-            throw new UnauthorizedException("You can only cancel your own advances");
+            throw new UnauthorizedException(CommonConstants.ERR_CANCEL_OWN_ADVANCES_ONLY);
         }
         if (advance.getStatus() != AdvanceStatus.PENDING) {
-            throw new BadRequestException("Only pending advances can be cancelled");
+            throw new BadRequestException(CommonConstants.ERR_ONLY_PENDING_ADVANCE_CANCEL);
         }
 
         advance.setStatus(AdvanceStatus.REJECTED);
@@ -131,7 +133,7 @@ public class AdvanceService {
         Long actionerId = requireCallerUserId();
 
         Advance advance = advanceRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Advance not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_ADVANCE_NOT_FOUND));
         ensureEmployeeBelongsToCallerCompany(advance.getUser(), companyId);
 
         if (advance.getUser().getId().equals(actionerId)) {
@@ -141,28 +143,28 @@ public class AdvanceService {
         }
 
         if (advance.getStatus() != AdvanceStatus.PENDING) {
-            throw new BadRequestException("Advance is not pending");
+            throw new BadRequestException(CommonConstants.ERR_ADVANCE_NOT_PENDING);
         }
         if (request.getStatus() != AdvanceStatus.APPROVED
                 && request.getStatus() != AdvanceStatus.REJECTED) {
-            throw new BadRequestException("Status must be APPROVED or REJECTED");
+            throw new BadRequestException(CommonConstants.ERR_STATUS_APPROVED_OR_REJECTED);
         }
 
         if (request.getStatus() == AdvanceStatus.APPROVED) {
             if (request.getDeductFromMonth() == null) {
-                throw new BadRequestException("Deduct from month is required when approving");
+                throw new BadRequestException(CommonConstants.ERR_DEDUCT_MONTH_REQUIRED);
             }
             if (request.getDeductFromYear() == null) {
-                throw new BadRequestException("Deduct from year is required when approving");
+                throw new BadRequestException(CommonConstants.ERR_DEDUCT_YEAR_REQUIRED);
             }
             User actioner = userRepository.findById(actionerId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Approving user not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_APPROVING_USER_NOT_FOUND));
             advance.setDeductFromMonth(request.getDeductFromMonth());
             advance.setDeductFromYear(request.getDeductFromYear());
             advance.setApprovedBy(actioner);
         } else {
             if (request.getRejectReason() == null || request.getRejectReason().isBlank()) {
-                throw new BadRequestException("Reject reason is required when rejecting an advance");
+                throw new BadRequestException(CommonConstants.ERR_REJECT_REASON_ADVANCE_REQUIRED);
             }
             advance.setRejectReason(request.getRejectReason());
         }
@@ -177,7 +179,7 @@ public class AdvanceService {
     private Long requireCallerUserId() {
         Long userId = SecurityUtil.getCurrentUserId();
         if (userId == null) {
-            throw new UnauthorizedException("Not authenticated");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
         return userId;
     }
@@ -185,7 +187,7 @@ public class AdvanceService {
     private Long requireCallerCompanyId() {
         Long companyId = SecurityUtil.getCurrentUserCompanyId();
         if (companyId == null) {
-            throw new BadRequestException("Caller is not bound to a company");
+            throw new BadRequestException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         return companyId;
     }
@@ -195,16 +197,16 @@ public class AdvanceService {
         if (!callerCompanyId.equals(userCompanyId)) {
             log.warn("Cross-company advance access blocked — caller={} target={}",
                     callerCompanyId, userCompanyId);
-            throw new UnauthorizedException("Employee does not belong to your company");
+            throw new UnauthorizedException(CommonConstants.ERR_EMPLOYEE_NOT_IN_YOUR_COMPANY);
         }
     }
 
     private static void validateAdvanceListPage(int page, int size) {
         if (page < 0) {
-            throw new BadRequestException("Page must be zero or greater");
+            throw new BadRequestException(CommonConstants.ERR_PAGE_MUST_BE_ZERO_OR_GREATER);
         }
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new BadRequestException("Size must be between 1 and " + MAX_PAGE_SIZE);
+            throw new BadRequestException(CommonConstants.pageSizeOutOfRange(MAX_PAGE_SIZE));
         }
     }
 

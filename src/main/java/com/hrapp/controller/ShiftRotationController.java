@@ -1,6 +1,7 @@
 package com.hrapp.controller;
 
 import com.hrapp.ApiResponse;
+import com.hrapp.constant.CommonConstants;
 import com.hrapp.dto.request.ConfirmRotationDraftRequest;
 import com.hrapp.dto.request.CreateRotationRequest;
 import com.hrapp.dto.request.GenerateRotationDraftRequest;
@@ -44,7 +45,7 @@ public class ShiftRotationController {
             @Valid @RequestBody CreateRotationRequest request) {
         RotationResponse data = shiftRotationService.create(companyId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Rotation created successfully"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_ROTATION_CREATED));
     }
 
     @GetMapping
@@ -54,7 +55,7 @@ public class ShiftRotationController {
             @RequestParam(defaultValue = "true") boolean activeOnly) {
         return ResponseEntity.ok(ApiResponse.success(
                 shiftRotationService.list(companyId, activeOnly),
-                "Rotations retrieved successfully"));
+                CommonConstants.MSG_ROTATIONS_RETRIEVED));
     }
 
     @GetMapping("/{rotationId}")
@@ -64,7 +65,7 @@ public class ShiftRotationController {
             @PathVariable Long rotationId) {
         return ResponseEntity.ok(ApiResponse.success(
                 shiftRotationService.get(companyId, rotationId),
-                "Rotation retrieved successfully"));
+                CommonConstants.MSG_ROTATION_RETRIEVED));
     }
 
     @PutMapping("/{rotationId}")
@@ -75,7 +76,7 @@ public class ShiftRotationController {
             @Valid @RequestBody UpdateRotationRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
                 shiftRotationService.update(companyId, rotationId, request),
-                "Rotation updated successfully"));
+                CommonConstants.MSG_ROTATION_UPDATED));
     }
 
     @DeleteMapping("/{rotationId}")
@@ -84,7 +85,7 @@ public class ShiftRotationController {
             @PathVariable Long companyId,
             @PathVariable Long rotationId) {
         shiftRotationService.delete(companyId, rotationId);
-        return ResponseEntity.ok(ApiResponse.success(null, "Rotation deleted successfully"));
+        return ResponseEntity.ok(ApiResponse.success(null, CommonConstants.MSG_ROTATION_DELETED));
     }
 
     @PostMapping("/{rotationId}/members")
@@ -95,7 +96,7 @@ public class ShiftRotationController {
             @Valid @RequestBody RotationMembersRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
                 shiftRotationService.addMembers(companyId, rotationId, request),
-                "Members added successfully"));
+                CommonConstants.MSG_MEMBERS_ADDED));
     }
 
     @GetMapping("/{rotationId}/members")
@@ -105,7 +106,7 @@ public class ShiftRotationController {
             @PathVariable Long rotationId) {
         return ResponseEntity.ok(ApiResponse.success(
                 shiftRotationService.listMembers(companyId, rotationId),
-                "Members retrieved successfully"));
+                CommonConstants.MSG_MEMBERS_RETRIEVED));
     }
 
     @DeleteMapping("/{rotationId}/members/{userId}")
@@ -115,7 +116,7 @@ public class ShiftRotationController {
             @PathVariable Long rotationId,
             @PathVariable Long userId) {
         shiftRotationService.removeMember(companyId, rotationId, userId);
-        return ResponseEntity.ok(ApiResponse.success(null, "Member removed successfully"));
+        return ResponseEntity.ok(ApiResponse.success(null, CommonConstants.MSG_MEMBER_REMOVED));
     }
 
     @PostMapping("/{rotationId}/drafts/generate")
@@ -127,7 +128,7 @@ public class ShiftRotationController {
         RotationDraftResponse data = shiftRotationService.generateDraft(
                 companyId, rotationId, request != null ? request : new GenerateRotationDraftRequest());
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(data, "Draft generated successfully"));
+                .body(ApiResponse.success(data, CommonConstants.MSG_DRAFT_GENERATED));
     }
 
     @GetMapping("/{rotationId}/drafts/current")
@@ -137,7 +138,7 @@ public class ShiftRotationController {
             @PathVariable Long rotationId) {
         return ResponseEntity.ok(ApiResponse.success(
                 shiftRotationService.getCurrentDraft(companyId, rotationId),
-                "Draft retrieved successfully"));
+                CommonConstants.MSG_DRAFT_RETRIEVED));
     }
 
     @DeleteMapping("/{rotationId}/drafts/current")
@@ -146,7 +147,7 @@ public class ShiftRotationController {
             @PathVariable Long companyId,
             @PathVariable Long rotationId) {
         shiftRotationService.deleteCurrentDraft(companyId, rotationId);
-        return ResponseEntity.ok(ApiResponse.success(null, "Draft deleted successfully"));
+        return ResponseEntity.ok(ApiResponse.success(null, CommonConstants.MSG_DRAFT_DELETED));
     }
 
     @PutMapping("/{rotationId}/drafts/current/rows/{userId}")
@@ -158,7 +159,7 @@ public class ShiftRotationController {
             @Valid @RequestBody UpdateDraftRowRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
                 shiftRotationService.updateDraftRow(companyId, rotationId, userId, request),
-                "Draft row updated successfully"));
+                CommonConstants.MSG_DRAFT_ROW_UPDATED));
     }
 
     @PostMapping("/{rotationId}/drafts/current/confirm")
@@ -169,6 +170,6 @@ public class ShiftRotationController {
             @Valid @RequestBody ConfirmRotationDraftRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
                 shiftRotationService.confirmDraft(companyId, rotationId, request),
-                "Draft confirmed — assignments applied"));
+                CommonConstants.MSG_DRAFT_CONFIRMED));
     }
 }

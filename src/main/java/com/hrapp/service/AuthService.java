@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.ChangePasswordRequest;
 import com.hrapp.dto.request.LoginRequest;
 import com.hrapp.dto.request.RefreshTokenRequest;
@@ -47,9 +49,7 @@ public class AuthService {
 
         if (loginAttemptService.isLocked(mobile)) {
             log.warn("Login blocked — account already locked for mobile={}", mobile);
-            throw new UnauthorizedException(
-                    "Account temporarily locked due to too many failed attempts. "
-                            + "Try again after 30 minutes.");
+            throw new UnauthorizedException(CommonConstants.ERR_ACCOUNT_LOCKED);
         }
 
         User user = userRepository.findByMobile(mobile).orElse(null);
@@ -81,28 +81,28 @@ public class AuthService {
         String token = request.getRefreshToken();
 
         if (!jwtUtil.validateToken(token)) {
-            throw new UnauthorizedException("Invalid or expired refresh token");
+            throw new UnauthorizedException(CommonConstants.ERR_INVALID_OR_EXPIRED_REFRESH);
         }
         if (!jwtUtil.isRefreshToken(token)) {
-            throw new BadRequestException("Provided token is not a refresh token");
+            throw new BadRequestException(CommonConstants.ERR_NOT_A_REFRESH_TOKEN);
         }
 
         String mobile = jwtUtil.extractMobile(token);
         Long userId = jwtUtil.extractUserId(token);
 
         User user = userRepository.findByMobile(mobile)
-                .orElseThrow(() -> new UnauthorizedException("User no longer exists"));
+                .orElseThrow(() -> new UnauthorizedException(CommonConstants.ERR_USER_NO_LONGER_EXISTS));
 
         if (userId != null && !userId.equals(user.getId())) {
             log.warn("Refresh token user mismatch — token userId={}, db userId={}", userId, user.getId());
-            throw new UnauthorizedException("Refresh token does not match user");
+            throw new UnauthorizedException(CommonConstants.ERR_REFRESH_TOKEN_USER_MISMATCH);
         }
 
         // Password change / status revoke must invalidate outstanding refresh
         // tokens the same way the filter invalidates access tokens.
         if (userId != null
                 && tokenRevocationService.isRevoked(userId, jwtUtil.extractIssuedAt(token))) {
-            throw new UnauthorizedException("Refresh token has been revoked");
+            throw new UnauthorizedException(CommonConstants.ERR_REFRESH_TOKEN_REVOKED);
         }
 
         ensureLoginAllowed(user);
@@ -120,21 +120,21 @@ public class AuthService {
     public void changePassword(ChangePasswordRequest request) {
         Long userId = SecurityUtil.getCurrentUserId();
         if (userId == null) {
-            throw new UnauthorizedException("Not authenticated");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_AUTHENTICATED);
         }
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_USER_NOT_FOUND));
 
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPasswordHash())) {
             log.warn("Change-password failed — old password mismatch for userId={}", userId);
-            throw new BadRequestException("Old password is incorrect");
+            throw new BadRequestException(CommonConstants.ERR_OLD_PASSWORD_INCORRECT);
         }
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
-            throw new BadRequestException("Passwords do not match");
+            throw new BadRequestException(CommonConstants.ERR_PASSWORDS_DO_NOT_MATCH);
         }
         if (request.getNewPassword().equals(request.getOldPassword())) {
-            throw new BadRequestException("New password must be different from old password");
+            throw new BadRequestException(CommonConstants.ERR_NEW_PASSWORD_SAME_AS_OLD);
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
@@ -146,12 +146,9 @@ public class AuthService {
     private void throwInvalidCredentials(String mobile) {
         int remaining = loginAttemptService.getRemainingAttempts(mobile);
         if (remaining > 0) {
-            throw new UnauthorizedException(
-                    "Invalid mobile or password. " + remaining + " attempts remaining.");
+            throw new UnauthorizedException(CommonConstants.invalidCredentialsRemaining(remaining));
         }
-        throw new UnauthorizedException(
-                "Account temporarily locked due to too many failed attempts. "
-                        + "Try again after 30 minutes.");
+        throw new UnauthorizedException(CommonConstants.ERR_ACCOUNT_LOCKED);
     }
 
     private void ensureLoginAllowed(User user) {

@@ -1,5 +1,7 @@
 package com.hrapp.service;
 
+import com.hrapp.constant.CommonConstants;
+
 import com.hrapp.dto.request.LeaveTypeRequest;
 import com.hrapp.dto.response.LeaveTypeResponse;
 import com.hrapp.entity.Company;
@@ -43,11 +45,11 @@ public class LeaveTypeService {
         Long effectiveCompanyId = resolveCompanyId(companyId);
 
         if (leaveTypeRepository.existsByCompanyIdAndName(effectiveCompanyId, request.getName())) {
-            throw new ConflictException("Leave type with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_LEAVE_TYPE_NAME_EXISTS);
         }
 
         Company company = companyRepository.findById(effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
 
         boolean allowHalfDay = Boolean.TRUE.equals(request.getAllowHalfDay());
         boolean carryForward = Boolean.TRUE.equals(request.getCarryForward());
@@ -82,11 +84,11 @@ public class LeaveTypeService {
         Long effectiveCompanyId = resolveCompanyId(companyId);
 
         LeaveType leaveType = leaveTypeRepository.findByIdAndCompanyId(id, effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Leave type not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_LEAVE_TYPE_NOT_FOUND));
 
         if (!leaveType.getName().equalsIgnoreCase(request.getName())
                 && leaveTypeRepository.existsByCompanyIdAndName(effectiveCompanyId, request.getName())) {
-            throw new ConflictException("Leave type with this name already exists");
+            throw new ConflictException(CommonConstants.ERR_LEAVE_TYPE_NAME_EXISTS);
         }
 
         boolean allowHalfDay = Boolean.TRUE.equals(request.getAllowHalfDay());
@@ -113,21 +115,19 @@ public class LeaveTypeService {
         Long effectiveCompanyId = resolveCompanyId(companyId);
 
         LeaveType leaveType = leaveTypeRepository.findByIdAndCompanyId(id, effectiveCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Leave type not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_LEAVE_TYPE_NOT_FOUND));
 
         long balanceCount = leaveBalanceRepository.countByLeaveTypeId(id);
         if (balanceCount > 0) {
             throw new ConflictException(
-                    "Cannot delete leave type: " + balanceCount
-                            + " employee balance(s) exist. Deactivate or reassign balances instead.",
-                    Map.of("leaveTypeId", "Balances exist"));
+                    CommonConstants.cannotDeleteLeaveTypeBalances(balanceCount),
+                    Map.of("leaveTypeId", CommonConstants.ERR_FIELD_BALANCES_EXIST));
         }
         long requestCount = leaveRequestRepository.countByLeaveTypeId(id);
         if (requestCount > 0) {
             throw new ConflictException(
-                    "Cannot delete leave type: " + requestCount
-                            + " leave request(s) reference it.",
-                    Map.of("leaveTypeId", "Leave requests exist"));
+                    CommonConstants.cannotDeleteLeaveTypeRequests(requestCount),
+                    Map.of("leaveTypeId", CommonConstants.ERR_FIELD_LEAVE_REQUESTS_EXIST));
         }
 
         leaveTypeRepository.delete(leaveType);
@@ -137,18 +137,18 @@ public class LeaveTypeService {
     private Long resolveCompanyId(Long pathCompanyId) {
         if (SecurityUtil.hasRole(ROLE_SUPERADMIN)) {
             if (pathCompanyId == null) {
-                throw new BadRequestException("companyId is required");
+                throw new BadRequestException(CommonConstants.ERR_COMPANY_ID_REQUIRED);
             }
             companyRepository.findById(pathCompanyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException(CommonConstants.ERR_COMPANY_NOT_FOUND));
             return pathCompanyId;
         }
         Long callerCompanyId = SecurityUtil.getCurrentUserCompanyId();
         if (callerCompanyId == null) {
-            throw new UnauthorizedException("Caller is not bound to a company");
+            throw new UnauthorizedException(CommonConstants.ERR_NOT_BOUND_TO_COMPANY);
         }
         if (pathCompanyId != null && !pathCompanyId.equals(callerCompanyId)) {
-            throw new UnauthorizedException("Cannot access another company's data");
+            throw new UnauthorizedException(CommonConstants.ERR_CANNOT_ACCESS_OTHER_COMPANY);
         }
         return callerCompanyId;
     }
