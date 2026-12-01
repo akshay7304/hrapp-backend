@@ -13,6 +13,8 @@ public final class CommonConstants {
     public static final String MSG_LOGIN_SUCCESS = "Login successful";
     public static final String MSG_TOKEN_REFRESHED = "Token refreshed successfully";
     public static final String MSG_PASSWORD_CHANGED = "Password changed successfully";
+    public static final String MSG_PASSWORD_RESET =
+            "Password reset successfully. Share the temporary password securely.";
 
     // Home / Health
     public static final String MSG_HOME_RETRIEVED = "Home data retrieved successfully";
@@ -249,6 +251,8 @@ public final class CommonConstants {
     public static final String ERR_CANNOT_ASSIGN_SUPERADMIN = "Cannot assign SUPERADMIN";
     public static final String ERR_CANNOT_CHANGE_SUPERADMIN =
             "Cannot change SUPERADMIN via company admin APIs";
+    public static final String ERR_CANNOT_RESET_SUPERADMIN_PASSWORD =
+            "Cannot reset password for a SUPERADMIN account";
     public static final String ERR_CANNOT_REVOKE_LAST_ADMIN = "Cannot revoke the last company admin";
     public static final String ERR_USER_NOT_COMPANY_ADMIN = "User is not a company admin";
     public static final String ERR_USER_ALREADY_ADMIN = "User is already a company admin";

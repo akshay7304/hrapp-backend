@@ -45,7 +45,7 @@ public class EmployeeResponse {
     private String thumbDeviceId;
 
     /**
-     * One-time temporary password returned only on create.
+     * One-time temporary password returned only on create or password reset.
      * FE must show it once; never returned on subsequent GETs.
      */
     private String temporaryPassword;

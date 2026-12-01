@@ -121,4 +121,15 @@ public class EmployeeController {
         EmployeeResponse response = employeeService.updateEmployeeStatus(id, request);
         return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_EMPLOYEE_STATUS_UPDATED));
     }
+
+    /**
+     * Issues a new one-time temporary password for the employee.
+     * Response includes {@code temporaryPassword}; show it once to HR/Admin.
+     */
+    @PostMapping("/{id}/reset-password")
+    @PreAuthorize("hasAnyRole('ADMIN','HR')")
+    public ResponseEntity<ApiResponse<EmployeeResponse>> resetEmployeePassword(@PathVariable Long id) {
+        EmployeeResponse response = employeeService.resetEmployeePassword(id);
+        return ResponseEntity.ok(ApiResponse.success(response, CommonConstants.MSG_PASSWORD_RESET));
+    }
 }

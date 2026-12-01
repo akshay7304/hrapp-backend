@@ -245,6 +245,31 @@ public class EmployeeService {
         return toEmployeeResponse(requireEmployeeById(user.getId()));
     }
 
+    /**
+     * Admin/HR password recovery: issues a new temporary password once.
+     * Revokes existing sessions so the old password cannot keep working.
+     */
+    @Transactional
+    public EmployeeResponse resetEmployeePassword(Long id) {
+        User user = requireEmployeeInCallerCompany(id);
+        if (userRoleRepository.existsByUser_IdAndRole_Name(user.getId(), ROLE_SUPERADMIN)) {
+            throw new BadRequestException(CommonConstants.ERR_CANNOT_RESET_SUPERADMIN_PASSWORD);
+        }
+
+        String temporaryPassword = TempPasswordUtil.generate(10);
+        user.setPasswordHash(passwordEncoder.encode(temporaryPassword));
+        userRepository.save(user);
+        tokenRevocationService.revokeAllForUser(user.getId());
+
+        log.info("Reset password for employee id={} empCode={} by userId={}",
+                user.getId(), user.getEmpCode(), SecurityUtil.getCurrentUserId());
+        userRepository.flush();
+
+        EmployeeResponse response = toEmployeeResponse(requireEmployeeById(user.getId()));
+        response.setTemporaryPassword(temporaryPassword);
+        return response;
+    }
+
     @Transactional(readOnly = true)
     public EmployeeResponse getMyProfile() {
         Long userId = SecurityUtil.getCurrentUserId();
