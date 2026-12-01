@@ -246,8 +246,8 @@ public final class CommonConstants {
 
     public static final String ERR_FULL_NAME_REQUIRED = "Full name is required";
     public static final String ERR_ROLE_REQUIRED = "Role is required";
-    public static final String ERR_DEFAULT_HR_DEPT_MISSING =
-            "Default HR department / Manager designation missing";
+    public static final String ERR_DEFAULT_ADMIN_ORG_MISSING =
+            "Default Administration department / Administrator designation missing";
     public static final String ERR_CANNOT_ASSIGN_SUPERADMIN = "Cannot assign SUPERADMIN";
     public static final String ERR_CANNOT_CHANGE_SUPERADMIN =
             "Cannot change SUPERADMIN via company admin APIs";

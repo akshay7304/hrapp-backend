@@ -75,14 +75,15 @@ public class CompanyService {
 
     private static final String ROLE_ADMIN = "ADMIN";
     private static final String STATUS_ACTIVE = "Active";
-    private static final String DEFAULT_HR_DEPARTMENT = "HR";
-    private static final String DEFAULT_MANAGER_DESIGNATION = "Manager";
+    /** Org defaults for the founder ADMIN created during company onboarding. */
+    private static final String DEFAULT_ADMIN_DEPARTMENT = "Administration";
+    private static final String DEFAULT_ADMIN_DESIGNATION = "Administrator";
 
     private static final List<String> DEFAULT_DEPARTMENTS = List.of(
-            "Engineering", "HR", "Operations", "Finance", "Sales", "Marketing");
+            "Administration", "Engineering", "HR", "Operations", "Finance", "Sales", "Marketing");
 
     private static final List<String> DEFAULT_DESIGNATIONS = List.of(
-            "Manager", "Senior Engineer", "Junior Engineer",
+            "Administrator", "Manager", "Senior Engineer", "Junior Engineer",
             "HR Executive", "Accountant", "Operations Executive");
 
     private final CompanyRepository companyRepository;
@@ -132,12 +133,12 @@ public class CompanyService {
 
         SeededDefaults seeded = seedDefaultData(company, deviceBrand, deviceSerial);
 
-        Department hrDepartment = seeded.departmentsByName.get(DEFAULT_HR_DEPARTMENT);
-        Designation managerDesignation = seeded.designationsByName.get(DEFAULT_MANAGER_DESIGNATION);
-        if (hrDepartment == null || managerDesignation == null) {
+        Department adminDepartment = seeded.departmentsByName.get(DEFAULT_ADMIN_DEPARTMENT);
+        Designation adminDesignation = seeded.designationsByName.get(DEFAULT_ADMIN_DESIGNATION);
+        if (adminDepartment == null || adminDesignation == null) {
             // Defensive — DEFAULT_DEPARTMENTS / DEFAULT_DESIGNATIONS guarantee these,
-            // but bail loudly if someone re-orders the constants.
-            throw new BadRequestException(CommonConstants.ERR_DEFAULT_HR_DEPT_MISSING);
+            // but bail loudly if someone edits the seed lists without updating defaults.
+            throw new BadRequestException(CommonConstants.ERR_DEFAULT_ADMIN_ORG_MISSING);
         }
 
         UserStatus activeStatus = userStatusRepository.findByName(STATUS_ACTIVE)
@@ -150,8 +151,8 @@ public class CompanyService {
         String adminTemporaryPassword = com.hrapp.util.TempPasswordUtil.generate(10);
         User admin = userRepository.save(User.builder()
                 .company(company)
-                .department(hrDepartment)
-                .designation(managerDesignation)
+                .department(adminDepartment)
+                .designation(adminDesignation)
                 .status(activeStatus)
                 .fullName(request.getAdminFullName())
                 .mobile(request.getAdminMobile())
