@@ -15,6 +15,8 @@ public record AdvanceRow(
         String status,
         Integer deductFromMonth,
         Integer deductFromYear,
+        Integer installmentCount,
+        BigDecimal remainingAmount,
         Boolean isRecovered,
         String approvedByName,
         LocalDateTime createdAt,

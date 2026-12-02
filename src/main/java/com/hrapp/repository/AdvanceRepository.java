@@ -16,16 +16,22 @@ import java.util.List;
 public interface AdvanceRepository extends JpaRepository<Advance, Long> {
 
     /**
-     * Returns approved advances scheduled to recover from the given month
-     * which have not yet been recovered. Used by payroll to compute the
-     * {@code advanceDeduction} component of net salary.
+     * Legacy one-shot advances ({@code installmentCount} null) scheduled for the
+     * given month and not yet recovered. Installment advances are handled via
+     * {@code advance_installments}.
      */
-    List<Advance> findByUserIdAndDeductFromMonthAndDeductFromYearAndStatusAndIsRecovered(
-            Long userId,
-            Integer deductFromMonth,
-            Integer deductFromYear,
-            AdvanceStatus status,
-            Boolean isRecovered);
+    @Query("SELECT a FROM Advance a WHERE a.user.id = :userId "
+            + "AND a.deductFromMonth = :deductFromMonth "
+            + "AND a.deductFromYear = :deductFromYear "
+            + "AND a.status = :status "
+            + "AND a.isRecovered = :isRecovered "
+            + "AND a.installmentCount IS NULL")
+    List<Advance> findLegacyRecoverableForMonth(
+            @Param("userId") Long userId,
+            @Param("deductFromMonth") Integer deductFromMonth,
+            @Param("deductFromYear") Integer deductFromYear,
+            @Param("status") AdvanceStatus status,
+            @Param("isRecovered") Boolean isRecovered);
 
     /**
      * Employee-side history feed — newest request first. JOIN FETCH on user

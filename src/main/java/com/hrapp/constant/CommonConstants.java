@@ -84,6 +84,7 @@ public final class CommonConstants {
     public static final String MSG_ADVANCE_CANCELLED = "Advance request cancelled successfully";
     public static final String MSG_PENDING_ADVANCES_FETCHED = "Pending advances retrieved successfully";
     public static final String MSG_ADVANCE_ACTION_RECORDED = "Advance request updated successfully";
+    public static final String MSG_ADVANCE_FETCHED = "Advance retrieved successfully";
 
     // Payroll
     public static final String MSG_SALARY_STRUCTURE_SAVED = "Salary structure saved successfully";
@@ -330,6 +331,18 @@ public final class CommonConstants {
             "Reject reason is required when rejecting an advance";
     public static final String ERR_DEDUCT_MONTH_REQUIRED = "Deduct from month is required when approving";
     public static final String ERR_DEDUCT_YEAR_REQUIRED = "Deduct from year is required when approving";
+    public static final String ERR_INSTALLMENT_COUNT_REQUIRED =
+            "Installment count is required when approving (3 to 6)";
+    public static final String ERR_INSTALLMENT_COUNT_RANGE =
+            "Installment count must be 3, 4, 5, or 6";
+    public static final String ERR_INSTALLMENT_EXCEEDS_SALARY =
+            "Each installment must be less than or equal to the employee's monthly salary package. "
+                    + "Choose more installments.";
+    public static final String ERR_SALARY_STRUCTURE_REQUIRED_FOR_ADVANCE =
+            "Employee has no salary structure; cannot approve advance recovery schedule";
+    public static final String ERR_CANNOT_ACTION_OWN_ADVANCE =
+            "You cannot approve or reject your own advance request. "
+                    + "Please ask another HR or Admin to action it.";
 
     public static final String ERR_ADJUSTMENT_AMOUNT_POSITIVE =
             "Adjustment amount must be greater than zero";

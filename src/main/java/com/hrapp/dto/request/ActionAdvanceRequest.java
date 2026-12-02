@@ -29,6 +29,13 @@ public class ActionAdvanceRequest {
     /** Required when {@code status = APPROVED}. */
     private Integer deductFromYear;
 
+    /**
+     * Required when {@code status = APPROVED}. Equal recovery months ({@code 3..6}).
+     */
+    @Min(value = 3, message = "Installment count must be between 3 and 6")
+    @Max(value = 6, message = "Installment count must be between 3 and 6")
+    private Integer installmentCount;
+
     /** Required when {@code status = REJECTED}. */
     private String rejectReason;
 }

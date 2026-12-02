@@ -14,6 +14,7 @@ import com.hrapp.dto.response.SalaryAdjustmentResponse;
 import com.hrapp.dto.response.SalaryPaymentResponse;
 import com.hrapp.dto.response.SalaryStructureResponse;
 import com.hrapp.entity.Advance;
+import com.hrapp.entity.AdvanceInstallment;
 import com.hrapp.entity.Attendance;
 import com.hrapp.entity.CompanySettings;
 import com.hrapp.entity.Holiday;
@@ -22,6 +23,7 @@ import com.hrapp.entity.SalaryAdjustment;
 import com.hrapp.entity.SalaryPayment;
 import com.hrapp.entity.SalaryStructure;
 import com.hrapp.entity.User;
+import com.hrapp.enums.AdvanceInstallmentStatus;
 import com.hrapp.enums.AdvanceStatus;
 import com.hrapp.enums.AttendanceStatus;
 import com.hrapp.enums.LeaveRequestStatus;
@@ -30,6 +32,7 @@ import com.hrapp.enums.SalaryType;
 import com.hrapp.exception.BadRequestException;
 import com.hrapp.exception.ResourceNotFoundException;
 import com.hrapp.exception.UnauthorizedException;
+import com.hrapp.repository.AdvanceInstallmentRepository;
 import com.hrapp.repository.AdvanceRepository;
 import com.hrapp.repository.AttendanceRepository;
 import com.hrapp.repository.CompanySettingsRepository;
@@ -92,6 +95,7 @@ public class PayrollService {
     private final PayrollJdbcRepository payrollJdbcRepository;
     private final AttendanceRepository attendanceRepository;
     private final AdvanceRepository advanceRepository;
+    private final AdvanceInstallmentRepository advanceInstallmentRepository;
     private final CompanySettingsRepository companySettingsRepository;
     private final HolidayRepository holidayRepository;
     private final LeaveRequestRepository leaveRequestRepository;
@@ -299,12 +303,21 @@ public class PayrollService {
             List<SalaryAdjustment> adjustments =
                     adjustmentsByUser.getOrDefault(employee.getId(), List.of());
 
-            List<Advance> advances = advanceRepository
-                    .findByUserIdAndDeductFromMonthAndDeductFromYearAndStatusAndIsRecovered(
+            List<Advance> legacyAdvances = advanceRepository
+                    .findLegacyRecoverableForMonth(
                             employee.getId(), month, year, AdvanceStatus.APPROVED, false);
-            BigDecimal newAdvanceDeduction = advances.stream()
+            BigDecimal legacyDeduction = legacyAdvances.stream()
                     .map(Advance::getAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            List<AdvanceInstallment> pendingInstallments = advanceInstallmentRepository
+                    .findPendingForUserMonth(
+                            employee.getId(), month, year, AdvanceInstallmentStatus.PENDING);
+            BigDecimal installmentDeduction = pendingInstallments.stream()
+                    .map(AdvanceInstallment::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal newAdvanceDeduction = legacyDeduction.add(installmentDeduction);
 
             BigDecimal advanceDeduction = existingOpt
                     .map(p -> p.getAdvanceDeduction().add(newAdvanceDeduction))
@@ -324,9 +337,12 @@ public class PayrollService {
             toPersist.setGeneratedBy(generator);
             salaryPaymentRepository.save(toPersist);
 
-            if (!advances.isEmpty()) {
-                advances.forEach(a -> a.setIsRecovered(true));
-                advanceRepository.saveAll(advances);
+            if (!legacyAdvances.isEmpty()) {
+                legacyAdvances.forEach(a -> a.setIsRecovered(true));
+                advanceRepository.saveAll(legacyAdvances);
+            }
+            if (!pendingInstallments.isEmpty()) {
+                markInstallmentsDeducted(pendingInstallments, toPersist);
             }
             processed++;
         }
@@ -598,6 +614,30 @@ public class PayrollService {
             }
         }
         return result;
+    }
+
+    private void markInstallmentsDeducted(
+            List<AdvanceInstallment> pendingInstallments, SalaryPayment payment) {
+        for (AdvanceInstallment installment : pendingInstallments) {
+            installment.setStatus(AdvanceInstallmentStatus.DEDUCTED);
+            installment.setSalaryPayment(payment);
+            installment.setDeductedAt(AppTime.now());
+
+            Advance advance = installment.getAdvance();
+            BigDecimal remaining = advance.getRemainingAmount() != null
+                    ? advance.getRemainingAmount()
+                    : advance.getAmount();
+            remaining = remaining.subtract(installment.getAmount());
+            if (remaining.signum() < 0) {
+                remaining = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            }
+            advance.setRemainingAmount(remaining);
+            if (remaining.signum() == 0) {
+                advance.setIsRecovered(true);
+            }
+            advanceRepository.save(advance);
+        }
+        advanceInstallmentRepository.saveAll(pendingInstallments);
     }
 
     SalaryPayment calculateNetSalary(User user, SalaryStructure structure,

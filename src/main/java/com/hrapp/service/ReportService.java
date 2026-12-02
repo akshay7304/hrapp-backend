@@ -509,6 +509,8 @@ public class ReportService {
                 .status(advance.status())
                 .deductFromMonth(advance.deductFromMonth())
                 .deductFromYear(advance.deductFromYear())
+                .installmentCount(advance.installmentCount())
+                .remainingAmount(advance.remainingAmount())
                 .isRecovered(advance.isRecovered())
                 .approvedByName(advance.approvedByName())
                 .createdAt(advance.createdAt())

@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 @Setter
@@ -28,8 +29,15 @@ public class AdvanceResponse {
     private String status;
     private Integer deductFromMonth;
     private Integer deductFromYear;
+    /** Null for legacy one-shot advances. */
+    private Integer installmentCount;
+    /** Null for legacy one-shot advances. */
+    private BigDecimal remainingAmount;
+    /** Count of PENDING installments; 0/null for legacy. */
+    private Integer remainingInstallments;
     private Boolean isRecovered;
     private String approvedByName;
     private LocalDateTime createdAt;
     private LocalDateTime actionedAt;
+    private List<AdvanceInstallmentResponse> installments;
 }

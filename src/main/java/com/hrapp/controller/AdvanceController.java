@@ -51,6 +51,14 @@ public class AdvanceController {
         return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADVANCES_FETCHED));
     }
 
+    /** Advance detail with installment schedule — owner or same-company ADMIN/HR. */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','HR','EMPLOYEE')")
+    public ResponseEntity<ApiResponse<AdvanceResponse>> getAdvanceById(@PathVariable("id") Long id) {
+        AdvanceResponse data = advanceService.getAdvanceById(id);
+        return ResponseEntity.ok(ApiResponse.success(data, CommonConstants.MSG_ADVANCE_FETCHED));
+    }
+
     @DeleteMapping("/{id}/cancel")
     @PreAuthorize("hasAnyRole('ADMIN','HR','EMPLOYEE')")
     public ResponseEntity<ApiResponse<AdvanceResponse>> cancelAdvance(@PathVariable("id") Long id) {

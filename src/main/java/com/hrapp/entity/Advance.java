@@ -64,6 +64,17 @@ public class Advance {
     @Column(name = "deduct_from_year")
     private Integer deductFromYear;
 
+    /**
+     * Equal installment count chosen on approve ({@code 3..6}).
+     * {@code null} means legacy one-shot recovery.
+     */
+    @Column(name = "installment_count")
+    private Integer installmentCount;
+
+    /** Remaining unrecovered amount for installment advances; null for legacy. */
+    @Column(name = "remaining_amount", precision = 10, scale = 2)
+    private BigDecimal remainingAmount;
+
     @Column(name = "is_recovered", nullable = false)
     @Builder.Default
     private Boolean isRecovered = false;
