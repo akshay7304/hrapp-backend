@@ -562,7 +562,8 @@ public class LeaveService {
 
     /**
      * Calendar-year pro-rata: joiners in the balance year get
-     * {@code annualQuota * remainingMonths / 12} (join month inclusive).
+     * {@code annualQuota * remainingMonths / 12} (join month inclusive),
+     * rounded to the nearest {@code 0.5} day so balances match half-day leave units.
      * Employees who joined before the year get the full quota.
      */
     BigDecimal prorateAnnualQuota(int annualQuota, LocalDate joiningDate, int year) {
@@ -574,9 +575,17 @@ public class LeaveService {
             return BigDecimal.ZERO.setScale(1, RoundingMode.HALF_UP);
         }
         int monthsRemaining = 12 - joiningDate.getMonthValue() + 1;
-        return BigDecimal.valueOf(annualQuota)
+        BigDecimal raw = BigDecimal.valueOf(annualQuota)
                 .multiply(BigDecimal.valueOf(monthsRemaining))
-                .divide(BigDecimal.valueOf(12), 1, RoundingMode.HALF_UP);
+                .divide(BigDecimal.valueOf(12), 4, RoundingMode.HALF_UP);
+        return roundToNearestHalfDay(raw);
+    }
+
+    /** Leave is taken in 0.5 / 1.0 day units — keep seeded balances on that grid. */
+    private static BigDecimal roundToNearestHalfDay(BigDecimal days) {
+        return days.multiply(BigDecimal.valueOf(2))
+                .setScale(0, RoundingMode.HALF_UP)
+                .divide(BigDecimal.valueOf(2), 1, RoundingMode.HALF_UP);
     }
 
     void autoUpdateAttendance(User user, LocalDate from, LocalDate to, boolean isHalfDay,
